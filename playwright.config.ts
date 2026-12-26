@@ -23,6 +23,9 @@ export default defineConfig({
 		baseURL: BASE_URL,
 		trace: 'on-first-retry',
 		screenshot: 'only-on-failure',
+		// Disable the menu carousel's continuous float (and other looping
+		// animations) so elements are stable for Playwright's actionability checks.
+		reducedMotion: 'reduce',
 	},
 	projects: [
 		{ name: 'chromium', use: { ...devices['Desktop Chrome'] } },

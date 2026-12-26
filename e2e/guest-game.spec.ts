@@ -1,60 +1,60 @@
 import { expect, test } from '@playwright/test';
 
-// A guest (not logged in) should be able to play a full round and navigate the
-// in-game UI (difficulty, rules modal, settings drawer) without an account.
+// A guest (not logged in) should be able to play a round and use the in-game UI
+// (difficulty on the menu, inline rules, settings drawer) without an account.
 test.describe('guest solo game', () => {
 	test('plays a round from the landing page and sees a result', async ({ page }) => {
 		await page.goto('/');
 		await expect(page.getByRole('heading', { name: 'RPS' })).toBeVisible();
 
-		await page.getByText('Classic Game').click();
+		// Landing CTA jumps straight into a classic match.
+		await page.getByRole('button', { name: 'Quick Play - Classic' }).click();
 		await expect(page).toHaveURL(/\/game$/);
 
 		// Make a move.
 		await page.getByRole('button', { name: 'Choose Rock' }).click();
 
-		// Lands on the result screen with an outcome.
+		// Lands on the result screen with an outcome headline.
 		await expect(page).toHaveURL(/\/game\/results/);
-		await expect(page.getByText('You Picked')).toBeVisible();
-		await expect(page.getByText(/You Win!|House Wins!|Tie Game!/)).toBeVisible();
+		await expect(page.getByRole('heading', { name: /You win!|You lose\.|Tie\./ })).toBeVisible();
 
 		// Play again returns to the board.
-		await page.getByRole('button', { name: 'Play Again' }).click();
+		await page.getByRole('button', { name: 'Play again' }).click();
 		await expect(page).toHaveURL(/\/game$/);
 	});
 
-	test('changes difficulty from the in-game picker', async ({ page }) => {
-		await page.goto('/game');
-		await page.getByRole('button', { name: /Difficulty:/ }).click();
-		await page.getByRole('button', { name: /Hard/ }).click();
-		await expect(page.getByRole('button', { name: /Difficulty: Hard/ })).toBeVisible();
+	test('changes CPU difficulty from the menu', async ({ page }) => {
+		await page.goto('/menu');
+		// Difficulty lives on the "Session & Difficulty" carousel tile; jump to it.
+		await page.getByRole('button', { name: 'Go to stats' }).click();
+		const hard = page.getByRole('radio', { name: 'hard' });
+		await expect(hard).toBeVisible();
+		await hard.click();
+		await expect(hard).toHaveAttribute('aria-checked', 'true');
 	});
 
-	test('opens and closes the rules modal', async ({ page }) => {
+	test('opens and closes the inline rules strip', async ({ page }) => {
 		await page.goto('/game');
 		await page.getByRole('button', { name: 'Rules', exact: true }).click();
 
-		// Scope assertions to the portal (#modal); getByText is case-insensitive,
-		// so an unscoped 'RULES' would also match the top-bar "Rules" button.
-		const modalHeading = page.locator('#modal').getByText('RULES', { exact: true });
-		await expect(modalHeading).toBeVisible();
+		const rulesText = page.getByText(/Rock beats Scissors/);
+		await expect(rulesText).toBeVisible();
 
-		// Close via the X button (the portal's only button).
-		await page.locator('#modal button').click();
-		await expect(modalHeading).toHaveCount(0);
+		await page.getByRole('button', { name: 'Close', exact: true }).click();
+		await expect(rulesText).toHaveCount(0);
 	});
 
 	test('opens the settings drawer and switches tabs', async ({ page }) => {
 		await page.goto('/game');
-		await page.getByRole('button', { name: 'Open menu' }).click();
+		await page.getByRole('button', { name: 'Match settings' }).click();
 
-		await expect(page.getByRole('button', { name: '💾 Save' })).toBeVisible();
-		await expect(page.getByRole('button', { name: '📂 Load' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Load', exact: true })).toBeVisible();
 
-		await page.getByRole('button', { name: 'Stats', exact: true }).click();
-		await page.getByRole('button', { name: 'Settings', exact: true }).click();
+		await page.getByRole('tab', { name: 'Stats' }).click();
+		await page.getByRole('tab', { name: 'Settings' }).click();
 
-		await page.getByRole('button', { name: 'Close', exact: true }).click();
-		await expect(page.getByRole('button', { name: '💾 Save' })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Close menu' }).click();
+		await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
 	});
 });

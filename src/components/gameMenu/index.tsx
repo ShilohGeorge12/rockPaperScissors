@@ -6,6 +6,7 @@ import { Difficulty, LoadedGame, MatchType, SaveSlotData, Theme } from '../../ty
 import { LoadModal, SaveModal } from '../saveLoadModal';
 import { SessionStats } from '../sessionStats';
 import { Settings } from '../settings';
+import { Icon } from '../ui/icon';
 
 interface GameMenuProps {
 	open: boolean;
@@ -64,67 +65,68 @@ export const GameMenu = ({ open, onClose }: GameMenuProps) => {
 							animate={{ opacity: 1 }}
 							exit={{ opacity: 0 }}
 							onClick={onClose}
-							className='fixed inset-0 z-50'
-							style={{ background: 'rgba(0,0,0,0.5)' }}
+							className='fixed inset-0 z-50 bg-[rgba(10,10,10,0.5)]'
 						/>
 
 						{/* Drawer */}
-						<motion.div
+						<motion.aside
 							initial={{ x: '100%' }}
 							animate={{ x: 0 }}
 							exit={{ x: '100%' }}
 							transition={{ type: 'spring', damping: 26, stiffness: 260 }}
-							className='fixed right-0 top-0 h-full w-full max-w-sm shadow-2xl z-50 flex flex-col glass-strong'>
+							role='dialog'
+							aria-modal='true'
+							aria-label='Match settings'
+							className='fixed right-0 top-0 h-full w-full max-w-sm z-50 flex flex-col bg-light-background dark:bg-dark-background border-l border-light-border dark:border-dark-border shadow-soft'>
+							{/* Header */}
+							<div className='flex items-center justify-between gap-gutter-sm px-gutter-lg py-gutter-md border-b border-light-border dark:border-dark-border'>
+								<h2 className='font-headline text-headline-sm'>Menu</h2>
+								<button
+									onClick={onClose}
+									aria-label='Close menu'
+									className='inline-flex items-center justify-center w-[44px] h-[44px] rounded-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border hover:bg-light-surface-hover dark:hover:bg-dark-surface-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'>
+									<Icon name='close' />
+								</button>
+							</div>
+
 							{/* Save / Load */}
-							<div className='flex gap-3 p-4' style={{ borderBottom: '1px solid var(--border-glass)' }}>
+							<div className='flex gap-gutter-sm px-gutter-lg py-gutter-md border-b border-light-border dark:border-dark-border'>
 								<button
 									onClick={() => { playSound('click'); setModal('save'); }}
-									className='flex-1 h-11 rounded-xl font-bold text-sm'
-									style={{ background: 'var(--accent-strong)', color: '#fff' }}>
-									💾 Save
+									className='flex-1 inline-flex items-center justify-center gap-gutter-sm min-h-[44px] rounded-md bg-accent text-on-accent font-label text-label-md shadow-sm hover:bg-accent-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'>
+									<Icon name='save' size={18} /> Save
 								</button>
 								<button
 									onClick={() => { playSound('click'); setModal('load'); }}
-									className='flex-1 h-11 rounded-xl font-bold text-sm'
-									style={{ background: 'var(--bg-glass)', color: 'var(--text-primary)', border: '1px solid var(--border-glass)' }}>
-									📂 Load
+									className='flex-1 inline-flex items-center justify-center gap-gutter-sm min-h-[44px] rounded-md bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-border dark:border-dark-border font-label text-label-md hover:bg-light-surface-hover dark:hover:bg-dark-surface-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'>
+									<Icon name='folder_open' size={18} /> Load
 								</button>
 							</div>
 
 							{/* Tabs */}
-							<div className='flex' style={{ borderBottom: '1px solid var(--border-glass)' }}>
-								<button
-									onClick={() => { playSound('click'); setTab('settings'); }}
-									className='flex-1 py-3 font-bold text-sm'
-									style={{
-										color: tab === 'settings' ? 'var(--accent-primary)' : 'var(--text-secondary)',
-										borderBottom: tab === 'settings' ? '2px solid var(--accent-primary)' : '2px solid transparent',
-									}}>
-									Settings
-								</button>
-								<button
-									onClick={() => { playSound('click'); setTab('stats'); }}
-									className='flex-1 py-3 font-bold text-sm'
-									style={{
-										color: tab === 'stats' ? 'var(--accent-primary)' : 'var(--text-secondary)',
-										borderBottom: tab === 'stats' ? '2px solid var(--accent-primary)' : '2px solid transparent',
-									}}>
-									Stats
-								</button>
+							<div role='tablist' aria-label='Menu sections' className='flex px-gutter-lg border-b border-light-border dark:border-dark-border'>
+								{(['settings', 'stats'] as const).map((t) => {
+									const active = tab === t;
+									return (
+										<button
+											key={t}
+											role='tab'
+											aria-selected={active}
+											onClick={() => { playSound('click'); setTab(t); }}
+											className={`flex-1 min-h-[44px] font-label text-label-md capitalize border-b-2 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+												active ? 'border-accent text-accent' : 'border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-background dark:hover:text-dark-on-background'
+											}`}>
+											{t === 'settings' ? 'Settings' : 'Stats'}
+										</button>
+									);
+								})}
 							</div>
 
 							{/* Content */}
-							<div className='flex-1 overflow-y-auto p-4' style={{ color: 'var(--text-primary)' }}>
+							<div className='flex-1 overflow-y-auto px-gutter-lg py-gutter-md'>
 								{tab === 'settings' ? <Settings isMobile /> : <SessionStats isMobile />}
 							</div>
-
-							<button
-								onClick={onClose}
-								className='m-4 p-3 rounded-xl font-bold text-center'
-								style={{ background: 'var(--bg-glass)', color: 'var(--text-primary)', border: '1px solid var(--border-glass)' }}>
-								Close
-							</button>
-						</motion.div>
+						</motion.aside>
 					</>
 				)}
 			</AnimatePresence>
@@ -137,8 +139,7 @@ export const GameMenu = ({ open, onClose }: GameMenuProps) => {
 						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}
 						onClick={() => setModal(null)}
-						className='fixed inset-0 z-[60] flex items-center justify-center p-4'
-						style={{ background: 'rgba(0,0,0,0.6)' }}>
+						className='fixed inset-0 z-[60] flex items-center justify-center p-gutter-md bg-[rgba(10,10,10,0.6)]'>
 						{modal === 'save' ? (
 							<SaveModal onClose={() => setModal(null)} />
 						) : (

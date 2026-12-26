@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 
 import { achievementService } from '../../service/achievement.service';
-import { Button } from '../../components/ui/button';
+import { BackButton, Brand, ThemeToggle, TopBar } from '../../components/topBar';
+import { Icon } from '../../components/ui/icon';
+import { LoadingComponent } from '../../components/loading';
 import { AchievementItem as Achievement } from '../../types';
 
 export const AchievementsPage = () => {
 	const [achievements, setAchievements] = useState<Achievement[]>([]);
 	const [loading, setLoading] = useState(true);
-	const navigate = useNavigate();
 
 	useEffect(() => {
 		const fetchAchievements = async () => {
@@ -35,60 +34,85 @@ export const AchievementsPage = () => {
 	}, []);
 
 	const unlockedCount = achievements.filter((a) => a.unlocked).length;
+	const pct = achievements.length > 0 ? Math.round((unlockedCount / achievements.length) * 100) : 0;
 
 	return (
-		<motion.div
-			initial={{ opacity: 0 }}
-			animate={{ opacity: 1 }}
-			className='w-full max-w-2xl mx-auto p-6'>
-			<div className='flex items-center justify-between mb-6'>
-				<h1 className='text-3xl font-display font-bold' style={{ color: 'var(--text-primary)' }}>Achievements</h1>
-				<Button variant='outline' onClick={() => navigate('/')}>Back to Game</Button>
-			</div>
+		<div className='min-h-screen flex flex-col'>
+			<TopBar
+				leading={<><BackButton to='/menu' /><Brand className='pl-gutter-xs' /></>}
+				trailing={<ThemeToggle />}
+			/>
 
-			<p className='mb-4' style={{ color: 'var(--text-secondary)' }}>
-				{unlockedCount}/{achievements.length} Unlocked
-			</p>
-
-			{/* Progress bar */}
-			<div className='w-full h-2 glass rounded-full overflow-hidden mb-6' style={{ border: '1px solid var(--border-glass)' }}>
-				<motion.div
-					initial={{ width: 0 }}
-					animate={{ width: achievements.length > 0 ? (unlockedCount / achievements.length * 100) + '%' : '0%' }}
-					transition={{ duration: 0.8, ease: 'easeOut' }}
-					className='h-full rounded-full'
-					style={{ background: 'var(--accent-primary)' }}
-				/>
-			</div>
-
-			{loading ? (
-				<p className='text-center py-8' style={{ color: 'var(--text-muted)' }}>Loading achievements...</p>
-			) : (
-				<div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-					{achievements.map((ach, i) => (
-						<motion.div
-							key={ach._id}
-							initial={{ opacity: 0, y: 20 }}
-							animate={{ opacity: 1, y: 0 }}
-							transition={{ delay: i * 0.05 }}
-							className={'p-4 rounded-xl transition ' + (ach.unlocked ? 'glass' : 'glass opacity-60')}
-							style={{ border: ach.unlocked ? '1px solid rgba(234,179,8,0.4)' : '1px solid var(--border-glass)' }}>
-							<div className='flex items-center gap-3'>
-								<span className='text-3xl'>{ach.icon}</span>
-								<div>
-									<p className='font-bold' style={{ color: 'var(--text-primary)' }}>{ach.name}</p>
-									<p className='text-sm' style={{ color: 'var(--text-secondary)' }}>{ach.description}</p>
-									{ach.unlocked && ach.unlockedAt && (
-										<p className='text-xs text-yellow-400 mt-1'>
-											Unlocked {new Date(ach.unlockedAt).toLocaleDateString()}
-										</p>
-									)}
-							</div>
-							</div>
-						</motion.div>
-					))}
+			<main className='w-full flex-1 px-page-margin-mobile md:px-page-margin py-gutter-xl flex flex-col gap-gutter-lg'>
+				{/* Header */}
+				<div className='flex flex-col gap-gutter-xs'>
+					<div className='flex items-center gap-gutter-sm'>
+						<Icon name='military_tech' size={26} className='text-accent' />
+						<h1 className='font-headline text-headline-lg'>Achievements</h1>
+					</div>
+					<p className='font-body text-body-md text-light-muted dark:text-dark-muted'>
+						Unlock badges by playing across every mode.
+					</p>
 				</div>
-			)}
-		</motion.div>
+
+				{/* Progress */}
+				<section className='rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-lg flex flex-col gap-gutter-sm'>
+					<div className='flex items-center justify-between gap-gutter-sm'>
+						<span className='font-label text-label-md'>{unlockedCount} of {achievements.length} unlocked</span>
+						<span className='font-label text-label-md tabular-nums text-light-muted dark:text-dark-muted'>{pct}%</span>
+					</div>
+					<div
+						className='w-full h-2 rounded-full bg-light-background dark:bg-dark-background overflow-hidden'
+						role='progressbar'
+						aria-valuenow={pct}
+						aria-valuemin={0}
+						aria-valuemax={100}>
+						<div
+							className='h-full rounded-full bg-accent transition-[width] duration-surface-enter ease-surface-enter'
+							style={{ width: pct + '%' }}
+						/>
+					</div>
+				</section>
+
+				{/* Grid */}
+				{loading ? (
+					<div className='py-section'><LoadingComponent /></div>
+				) : achievements.length === 0 ? (
+					<p className='font-body text-body-md text-light-muted dark:text-dark-muted py-section text-center'>
+						No achievements available. Start playing to unlock them.
+					</p>
+				) : (
+					<div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md'>
+						{achievements.map((ach) => (
+							<article
+								key={ach._id}
+								className={`rounded-lg p-gutter-lg flex items-start gap-gutter-md bg-light-surface dark:bg-dark-surface border transition-colors duration-state-change ease-state-change ${
+									ach.unlocked ? 'border-accent shadow-soft' : 'border-light-border dark:border-dark-border opacity-70'
+								}`}>
+								<span
+									className={`shrink-0 w-11 h-11 rounded-md flex items-center justify-center text-2xl ${
+										ach.unlocked ? 'bg-[rgba(245,158,11,0.12)]' : 'bg-light-background dark:bg-dark-background grayscale'
+									}`}
+									aria-hidden='true'>
+									{ach.icon}
+								</span>
+								<div className='min-w-0 flex flex-col gap-gutter-xs'>
+									<div className='flex items-center gap-gutter-sm'>
+										<h2 className='font-headline text-headline-sm truncate'>{ach.name}</h2>
+										{ach.unlocked && <Icon name='check_circle' size={18} className='text-accent shrink-0' filled />}
+									</div>
+									<p className='font-body text-body-sm text-light-muted dark:text-dark-muted'>{ach.description}</p>
+									{ach.unlocked && ach.unlockedAt && (
+										<span className='font-label text-label-sm text-light-muted dark:text-dark-muted'>
+											Unlocked {new Date(ach.unlockedAt).toLocaleDateString()}
+										</span>
+									)}
+								</div>
+							</article>
+						))}
+					</div>
+				)}
+			</main>
+		</div>
 	);
 };

@@ -4,7 +4,7 @@ import { AllRoutes } from './routes';
 
 function App() {
 	return (
-		<main className='flex flex-col w-full h-screen gap-8 overflow-hidden animate-bg-color-animation font-BarlowSemiCondensed'>
+		<div className='min-h-screen w-full font-body'>
 			<Router>
 				<AllRoutes />
 			</Router>
@@ -21,7 +21,7 @@ function App() {
 				theme='colored'
 				limit={3}
 			/>
-		</main>
+		</div>
 	);
 }
 

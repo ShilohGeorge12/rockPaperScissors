@@ -11,39 +11,37 @@ test.describe.configure({ mode: 'serial' });
 test.describe('authentication', () => {
 	test('registers a new account against the real backend', async ({ page }) => {
 		await page.goto('/auth');
-		await page.getByRole('button', { name: 'Register', exact: true }).click();
+		await page.getByRole('tab', { name: 'Register' }).click();
 
 		await page.getByPlaceholder('Choose a username').fill(USER.username);
-		await page.getByPlaceholder('Enter your email').fill(USER.email);
-		await page.getByPlaceholder('Enter your password').fill(USER.password);
+		await page.getByPlaceholder('you@example.com').fill(USER.email);
+		await page.getByPlaceholder('At least 6 characters').fill(USER.password);
 		await page.locator('button[type="submit"]').click();
 
-		// On success the app routes back to the landing page in a logged-in state.
-		await expect(page).toHaveURL(/\/$/);
+		// On success the app routes into the game menu in a logged-in state.
+		await expect(page).toHaveURL(/\/menu$/);
 		await expect(page.getByText(USER.username, { exact: true })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Logout' })).toBeVisible();
 	});
 
 	test('logs in with the registered account', async ({ page }) => {
 		await page.goto('/auth');
 		// Login is the default tab.
-		await page.getByPlaceholder('Enter your email').fill(USER.email);
-		await page.getByPlaceholder('Enter your password').fill(USER.password);
+		await page.getByPlaceholder('you@example.com').fill(USER.email);
+		await page.getByPlaceholder('At least 6 characters').fill(USER.password);
 		await page.locator('button[type="submit"]').click();
 
-		await expect(page).toHaveURL(/\/$/);
+		await expect(page).toHaveURL(/\/menu$/);
 		await expect(page.getByText(USER.username, { exact: true })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Logout' })).toBeVisible();
 	});
 
-	test('rejects a wrong password with an error toast', async ({ page }) => {
+	test('rejects a wrong password and stays on the auth page', async ({ page }) => {
 		await page.goto('/auth');
-		await page.getByPlaceholder('Enter your email').fill(USER.email);
-		await page.getByPlaceholder('Enter your password').fill('wrong-password');
+		await page.getByPlaceholder('you@example.com').fill(USER.email);
+		await page.getByPlaceholder('At least 6 characters').fill('wrong-password');
 		await page.locator('button[type="submit"]').click();
 
-		// Stays on the auth page; the landing logged-in UI never appears.
+		// Stays on the auth page; never reaches the logged-in menu.
 		await expect(page).toHaveURL(/\/auth/);
-		await expect(page.getByRole('button', { name: 'Logout' })).toHaveCount(0);
+		await expect(page.getByRole('heading', { name: /Welcome back/ })).toBeVisible();
 	});
 });

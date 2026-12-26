@@ -22,7 +22,7 @@ export const useRoundEffects = (state: State) => {
 				statsService
 					.updateStats(lastEntry.result, lastEntry.playerMove, lastEntry.pointsChange)
 					.catch(() => {
-						// Silent — stats stay local if the backend is offline.
+						// Silent - stats stay local if the backend is offline.
 					});
 			}
 		}
