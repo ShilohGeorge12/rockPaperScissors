@@ -5,17 +5,7 @@ import { toast } from 'react-toastify';
 
 import { achievementService } from '../../service/achievement.service';
 import { Button } from '../../components/ui/button';
-
-interface Achievement {
-	_id: string;
-	name: string;
-	description: string;
-	icon: string;
-	condition: string;
-	threshold: number;
-	unlocked: boolean;
-	unlockedAt: string | null;
-}
+import { AchievementItem as Achievement } from '../../types';
 
 export const AchievementsPage = () => {
 	const [achievements, setAchievements] = useState<Achievement[]>([]);
@@ -41,7 +31,7 @@ export const AchievementsPage = () => {
 				setLoading(false);
 			}
 		};
-		fetchAchievements();
+		void fetchAchievements();
 	}, []);
 
 	const unlockedCount = achievements.filter((a) => a.unlocked).length;

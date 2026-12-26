@@ -1,44 +1,43 @@
-# Rock, Paper, Scissors Game
+# Rock Paper Scissors - Frontend
 
-## Description
+React + TypeScript + Vite client for the Rock Paper Scissors game. It talks to the
+Express/Socket.IO backend in `../backend`.
 
-This is a simple Rock, Paper, Scissors game that allows you to play against a CPU opponent. In this game, a win is worth 2 points, a tie is worth 0 points, and a loss
-deducts 2 points from your score. You can also access a rules dialog that explains the rules of the game.
+See the [project README](../README.md) for the full overview, features, and how the
+two packages fit together.
 
-## Game Rules
+## Tech
 
-### How to Play
+- React 18, React Router 7
+- Vite 7 + `@vitejs/plugin-react-swc`
+- Tailwind CSS (CSS-variable driven theming; blue glassmorphic dark/light themes)
+- framer-motion (animations, honoring `prefers-reduced-motion`)
+- socket.io-client (multiplayer), react-toastify (notifications)
 
-1. Choose your move: Rock, Paper, or Scissors.
-2. The CPU opponent will randomly select its move.
-3. The winner of the round is determined based on the following rules:
-   - Rock beats Scissors.
-   - Scissors beats Paper.
-   - Paper beats Rock.
-   - If both you and the CPU select the same move, it's a tie.
+## Getting started
 
-### Scoring
+```bash
+npm install
+cp .env.example .env   # VITE_API_URL defaults to http://localhost:5000/api
+npm run dev            # http://localhost:8078
+```
 
-- If you win a round, you earn 2 points.
-- If the round ends in a tie, neither player earns any points.
-- If you lose a round, you lose 2 points.
+## Scripts
 
-### Game End
+- `npm run dev` - start the dev server
+- `npm run build` - typecheck then build for production
+- `npm run lint` - ESLint (enforced in CI with `--max-warnings 0`)
+- `npm run preview` - preview the production build
 
-- The game continues until you decide to quit.
-- You can check your score at any time.
+## Structure
 
-## How to Play
-
-1. Clone or download this repository.
-2. Open the `index.html` file in your web browser.
-3. Start playing the Rock, Paper, Scissors game against the CPU.
-4. Enjoy the challenge and try to earn as many points as possible!
-
-## Rules Dialog
-
-If you need a reminder of the game rules while playing, simply click on the "Rules" button to access the rules dialog.
+- `src/pages/` - route screens (landing, game, time-attack, multiplayer, tournament, achievements, auth)
+- `src/components/` - UI building blocks (round, result, settings, gameMenu, save/load, etc.)
+- `src/context/` - game state (reducer); side-effects live in `src/hooks/`
+- `src/service/` - typed API clients over a shared `apiClient`
+- `src/engine/aiEngine.ts` - the CPU opponent logic
+- `src/types/` - shared domain + API types
 
 ## Credits
 
-This Rock, Paper, Scissors game was created by Shiloh George and is powered by HTML, Tailwindcss and React-TypeScript.
+Original game by Shiloh George. Built with React, TypeScript and Tailwind CSS.

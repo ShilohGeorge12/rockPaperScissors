@@ -71,7 +71,6 @@ export const Settings = ({ isMobile = false }: SettingsProps) => {
 						options={[
 							{ value: 'dark', label: 'Dark', emoji: '🌙' },
 							{ value: 'light', label: 'Light', emoji: '☀️' },
-							{ value: 'retro', label: 'Retro', emoji: '📺' },
 						]}
 					/>
 
@@ -81,7 +80,7 @@ export const Settings = ({ isMobile = false }: SettingsProps) => {
 							playSound('click');
 							dispatch({ type: 'toggle_sound' });
 						}}
-						className='w-full h-11 rounded-xl font-bold text-sm transition-all' style={{background:'var(--accent-primary)',color:'#fff'}}>
+						className='w-full h-11 rounded-xl font-bold text-sm transition-all' style={{background:'var(--accent-strong)',color:'#fff'}}>
 						{state.soundEnabled ? '🔊 Sound On' : '🔇 Sound Off'}
 					</button>
 
@@ -91,7 +90,7 @@ export const Settings = ({ isMobile = false }: SettingsProps) => {
 							playSound('click');
 							setShowResetConfirm(true);
 						}}
-						className='w-full h-11 rounded-xl font-bold text-sm transition-all' style={{background:'#ef4444',color:'#fff'}}>
+						className='w-full h-11 rounded-xl font-bold text-sm transition-all' style={{background:'var(--danger)',color:'#fff'}}>
 						🔄 Reset Game
 					</button>
 
@@ -171,7 +170,6 @@ export const Settings = ({ isMobile = false }: SettingsProps) => {
 						options={[
 							{ value: 'dark', label: 'Dark', emoji: '🌙' },
 							{ value: 'light', label: 'Light', emoji: '☀️' },
-							{ value: 'retro', label: 'Retro', emoji: '📺' },
 						]}
 					/>
 
@@ -182,7 +180,7 @@ export const Settings = ({ isMobile = false }: SettingsProps) => {
 								playSound('click');
 								dispatch({ type: 'toggle_sound' });
 							}}
-							className='w-full h-11 rounded-xl font-bold text-sm transition-all' style={{background:'var(--accent-primary)',color:'#fff'}}>
+							className='w-full h-11 rounded-xl font-bold text-sm transition-all' style={{background:'var(--accent-strong)',color:'#fff'}}>
 							{state.soundEnabled ? '🔊 Sound On' : '🔇 Sound Off'}
 						</button>
 
@@ -192,7 +190,7 @@ export const Settings = ({ isMobile = false }: SettingsProps) => {
 								playSound('click');
 								setShowResetConfirm(true);
 							}}
-							className='w-full h-11 rounded-xl font-bold text-sm transition-all' style={{background:'#ef4444',color:'#fff'}}>
+							className='w-full h-11 rounded-xl font-bold text-sm transition-all' style={{background:'var(--danger)',color:'#fff'}}>
 							🔄 Reset Game
 						</button>
 					</div>

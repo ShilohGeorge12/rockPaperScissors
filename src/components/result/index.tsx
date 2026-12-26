@@ -28,12 +28,12 @@ export default function Result() {
 				<p style={{ color: 'var(--text-primary)' }}>House Picked</p>
 			</div>
 			<div className='w-full lg:w-[50%] flex items-center justify-evenly'>
-				{userPicked === 'Paper' && <ImageCaption src={paper} caption={userPicked} color='border-blue-600' />}
-				{userPicked === 'Rock' && <ImageCaption src={rock} caption={userPicked} color='border-red-600' />}
-				{userPicked === 'Scissors' && <ImageCaption src={scissors} caption={userPicked} color='border-yellow-600' />}
-				{housePicked === 'Paper' && <ImageCaption src={paper} caption={housePicked} color='border-blue-600' />}
-				{housePicked === 'Rock' && <ImageCaption src={rock} caption={housePicked} color='border-red-600' />}
-				{housePicked === 'Scissors' && <ImageCaption src={scissors} caption={housePicked} color='border-yellow-600' />}
+				{userPicked === 'Paper' && <ImageCaption src={paper} caption={userPicked} color='border-accent-paper' />}
+				{userPicked === 'Rock' && <ImageCaption src={rock} caption={userPicked} color='border-accent-rock' />}
+				{userPicked === 'Scissors' && <ImageCaption src={scissors} caption={userPicked} color='border-accent-scissors' />}
+				{housePicked === 'Paper' && <ImageCaption src={paper} caption={housePicked} color='border-accent-paper' />}
+				{housePicked === 'Rock' && <ImageCaption src={rock} caption={housePicked} color='border-accent-rock' />}
+				{housePicked === 'Scissors' && <ImageCaption src={scissors} caption={housePicked} color='border-accent-scissors' />}
 			</div>
 
 			<div className='flex flex-col items-center gap-2'>

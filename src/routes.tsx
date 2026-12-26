@@ -3,6 +3,7 @@ import { Routes, Route, Outlet, useLocation, useNavigate } from 'react-router-do
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { LoadingComponent } from './components/loading';
+import { GameMenu } from './components/gameMenu';
 import { useMycontext } from './context';
 import { Modal } from './modal';
 import { Difficulty } from './types';
@@ -72,8 +73,10 @@ const DifficultyPicker = ({ currentDifficulty, onChange }: { currentDifficulty: 
 		<div className='relative'>
 			<button
 				onClick={() => setOpen(!open)}
-				className='flex items-center gap-1.5 px-3 py-1.5 glass rounded-full text-sm font-bold transition-all hover:scale-105'
-				style={{ color: current.color }}>
+				aria-label={`Difficulty: ${current.label}`}
+				className='flex items-center gap-1.5 px-3 min-h-[44px] glass rounded-full text-sm font-bold transition-all hover:scale-105'
+				style={{ color: 'var(--text-secondary)' }}>
+				<span className='w-2 h-2 rounded-full' style={{ background: current.color }} />
 				<span>{current.icon}</span>
 				<span className='hidden sm:inline'>{current.label}</span>
 			</button>
@@ -120,29 +123,39 @@ const DIFFICULTY_OPTIONS: { value: Difficulty; label: string; icon: string; colo
 const GameLayout = () => {
 	const {
 		dispatch,
-		state: { viewRules, difficulty },
+		state: { viewRules, difficulty, score },
 	} = useMycontext();
 	const navigate = useNavigate();
+	const [menuOpen, setMenuOpen] = useState(false);
 
 	return (
 		<motion.main
 			initial={{ opacity: 0 }}
 			animate={{ opacity: 1 }}
 			exit={{ opacity: 0 }}
-			className='relative flex flex-col w-full min-h-screen bg-theme-dark overflow-hidden'>
+			className='relative flex flex-col w-full min-h-screen bg-app overflow-hidden'>
 			{/* Decorative orbs */}
 			<div className='orb orb-1' />
 			<div className='orb orb-2' />
 
-			{/* Back button */}
-			<button
-				onClick={() => navigate('/')}
-				className='absolute top-4 left-4 z-40 flex items-center gap-1 px-3 py-1.5 glass rounded-full text-sm font-bold'
-				style={{ color: 'var(--text-secondary)' }}>
-				← Back
-			</button>
+			{/* Back button + running score */}
+			<div className='absolute top-4 left-4 z-40 flex items-center gap-2'>
+				<button
+					onClick={() => navigate('/')}
+					className='flex items-center gap-1 px-3 min-h-[44px] glass rounded-full text-sm font-bold'
+					style={{ color: 'var(--text-secondary)' }}>
+					← Back
+				</button>
+				<div
+					className='flex items-center gap-1.5 px-3 min-h-[44px] glass rounded-full text-sm font-bold'
+					style={{ color: 'var(--text-primary)' }}
+					title='Total score'>
+					<span className='text-xs uppercase tracking-wider' style={{ color: 'var(--accent-primary)' }}>Score</span>
+					<span>{score}</span>
+				</div>
+			</div>
 
-			{/* Difficulty Picker + Rules */}
+			{/* Difficulty Picker + Rules + Menu */}
 			<div className='absolute top-4 right-4 z-40 flex items-center gap-2'>
 				{/* Difficulty Dropdown */}
 				<DifficultyPicker
@@ -152,9 +165,17 @@ const GameLayout = () => {
 				{/* Rules button */}
 				<button
 					onClick={() => dispatch({ type: 'view_rules_open', payload: { open: true } })}
-					className='px-3 py-1.5 glass rounded-full text-sm font-bold'
+					className='inline-flex items-center justify-center px-3 min-h-[44px] glass rounded-full text-sm font-bold'
 					style={{ color: 'var(--text-secondary)' }}>
 					Rules
+				</button>
+				{/* Settings / Save / Load menu */}
+				<button
+					onClick={() => setMenuOpen(true)}
+					aria-label='Open menu'
+					className='inline-flex items-center justify-center min-w-[44px] min-h-[44px] glass rounded-full text-sm font-bold'
+					style={{ color: 'var(--text-secondary)' }}>
+					⚙️
 				</button>
 			</div>
 
@@ -166,6 +187,9 @@ const GameLayout = () => {
 
 			{/* Bottom Navigation */}
 			<BottomNav />
+
+			{/* Settings / Save / Load menu */}
+			<GameMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
 
 			{/* Rules Modal */}
 			{viewRules && (

@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 
 import { useMycontext } from '../../context';
 import { saveService } from '../../service/save.service';
+import { SaveSlotData } from '../../types';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
 
@@ -58,7 +59,7 @@ export const SaveModal = ({ onClose }: SaveModalProps) => {
         <p className='text-lg font-bold mt-1' style={{ color: 'var(--text-primary)' }}>Score: {state.score} | Rounds: {state.roundsPlayed}</p>
         <p className='text-sm' style={{ color: 'var(--text-muted)' }}>
           {state.matchType === 'single' ? 'Single Round' : state.matchType === 'bestOf3' ? 'Best of 3' : 'Best of 5'}
-          {' • '}
+          {' ï¿½ '}
           {state.difficulty.charAt(0).toUpperCase() + state.difficulty.slice(1)}
         </p>
       </div>
@@ -85,21 +86,11 @@ export const SaveModal = ({ onClose }: SaveModalProps) => {
 // Load Modal
 interface LoadModalProps {
   onClose: () => void;
-  onLoad: (saveData: Record<string, unknown>) => void;
-}
-
-interface SaveEntry {
-  _id: string;
-  saveName: string;
-  score: number;
-  roundsPlayed: number;
-  matchType: string;
-  difficulty: string;
-  updatedAt: string;
+  onLoad: (saveData: SaveSlotData) => void;
 }
 
 export const LoadModal = ({ onClose, onLoad }: LoadModalProps) => {
-  const [saves, setSaves] = useState<SaveEntry[]>([]);
+  const [saves, setSaves] = useState<SaveSlotData[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -113,7 +104,7 @@ export const LoadModal = ({ onClose, onLoad }: LoadModalProps) => {
         setLoading(false);
       }
     };
-    fetchSaves();
+    void fetchSaves();
   }, []);
 
   const handleLoad = async (saveId: string) => {

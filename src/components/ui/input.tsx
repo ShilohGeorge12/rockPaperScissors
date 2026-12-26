@@ -19,7 +19,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <input
           type={type}
           className={cn(
-            "flex h-11 w-full rounded-xl px-4 py-2 text-sm font-medium",
+            // 16px text (text-base) prevents iOS Safari from zooming on focus.
+            "flex h-11 w-full rounded-xl px-4 py-2 text-base font-medium",
             "transition-all duration-200",
             "placeholder:text-[var(--text-muted)]",
             "focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/50 focus:border-[var(--accent-primary)]",

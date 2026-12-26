@@ -21,6 +21,8 @@ export const Modal = ({ element }: ModalType) => {
 		};
 		document.addEventListener('keydown', handleKeyDown);
 		return () => document.removeEventListener('keydown', handleKeyDown);
+		// onClose is stable for this modal's lifetime; bind the listener once.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
 	return createPortal(

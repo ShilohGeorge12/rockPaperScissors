@@ -1,12 +1,6 @@
-interface User {
-	id: string;
-	username: string;
-	email: string;
-	avatar: string;
-	createdAt: string;
-}
+import { AuthUser as User } from '../types';
+import { API_URL } from './apiClient';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const CURRENT_USER_KEY = 'rps_current_user';
 
 class AuthService {

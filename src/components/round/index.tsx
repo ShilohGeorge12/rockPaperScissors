@@ -55,7 +55,7 @@ export default function Round() {
 			payload: { userPicked, housePicked, pointsEarned },
 		});
 
-		naviTo('/game/results');
+		void naviTo('/game/results');
 	};
 
 	const diff = DIFFICULTY_LABELS[difficulty];
@@ -76,7 +76,7 @@ export default function Round() {
 					<button
 						onClick={() => {
 							dispatch({ type: 'reset_game' });
-							naviTo('/game');
+							void naviTo('/game');
 						}}
 						className='glass rounded-xl px-8 py-3 text-lg font-bold transition-all hover:scale-105' style={{ color: 'var(--text-primary)' }}>
 						Play Again
@@ -99,7 +99,7 @@ export default function Round() {
 					initial={{ scale: 0 }}
 					animate={{ scale: 1 }}
 					className="absolute top-2 left-1/2 transform -translate-x-1/2 z-10 px-4 py-2 rounded-full font-bold text-sm"
-					style={{ background: 'var(--accent-primary)', color: 'var(--text-primary)' }}>
+					style={{ background: 'var(--accent-strong)', color: '#fff' }}>
 					⚡ DOUBLE POINTS ACTIVE! ⚡
 				</motion.div>
 			)}
@@ -116,7 +116,7 @@ export default function Round() {
 					whileHover={{ scale: 1.1 }}
 					whileTap={{ scale: 0.95 }}
 					onClick={() => handleMove('Paper')}
-					className="absolute border-[#4361ee] -top-12 -left-6 border-[20px] rounded-[50%] p-6 bg-white/80 hover:shadow-2xl transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-[#4361ee]/50 cursor-pointer"
+					className="absolute border-accent-paper -top-12 -left-6 border-[20px] rounded-[50%] p-6 bg-white/80 hover:shadow-2xl transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-accent-paper/50 cursor-pointer"
 					aria-label="Choose Paper">
 					<img
 						src={paper}
@@ -130,7 +130,7 @@ export default function Round() {
 					whileHover={{ scale: 1.1 }}
 					whileTap={{ scale: 0.95 }}
 					onClick={() => handleMove('Rock')}
-					className="absolute border-[#e63946] bottom-0 right-1/4 border-[20px] rounded-[50%] p-6 bg-white/80 hover:shadow-2xl transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-[#e63946]/50 cursor-pointer"
+					className="absolute border-accent-rock bottom-0 right-1/4 border-[20px] rounded-[50%] p-6 bg-white/80 hover:shadow-2xl transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-accent-rock/50 cursor-pointer"
 					aria-label="Choose Rock">
 					<img
 						src={rock}
@@ -144,7 +144,7 @@ export default function Round() {
 					whileHover={{ scale: 1.1 }}
 					whileTap={{ scale: 0.95 }}
 					onClick={() => handleMove('Scissors')}
-					className="absolute border-[#fca311] -top-12 -right-6 border-[20px] rounded-[50%] p-6 bg-white/80 hover:shadow-2xl transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-[#fca311]/50 cursor-pointer"
+					className="absolute border-accent-scissors -top-12 -right-6 border-[20px] rounded-[50%] p-6 bg-white/80 hover:shadow-2xl transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-accent-scissors/50 cursor-pointer"
 					aria-label="Choose Scissors">
 					<img
 						src={scissors}
@@ -163,14 +163,16 @@ export default function Round() {
 					</div>
 				)}
 
-				{/* Difficulty badge */}
+				{/* Difficulty badge — colored dot keeps the cue; label uses a
+				    theme token so it stays readable in both light and dark. */}
 				<div
 					className='glass rounded-full px-3 py-1 flex items-center gap-2 text-sm font-medium'
-					style={{ color: diff.color }}
+					style={{ color: 'var(--text-secondary)' }}
 					title={getDifficultyDescription(difficulty)}>
+					<span className='w-2 h-2 rounded-full' style={{ background: diff.color }} />
 					<span>{diff.icon}</span>
 					<span>{diff.label}</span>
-					<span className='text-xs opacity-60'>Win {getEstimatedWinRate(difficulty)}</span>
+					<span className='text-xs' style={{ color: 'var(--text-muted)' }}>Win {getEstimatedWinRate(difficulty)}</span>
 				</div>
 			</div>
 		</motion.section>
