@@ -1,10 +1,11 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 
 import { useMycontext } from '../../context';
 import { Modal } from '../../modal';
 import { Difficulty, MatchType, Theme } from '../../types';
 import { ConfirmationModal } from '../confirmationModal';
+import { Icon } from '../ui/icon';
 import { Select } from '../ui/select';
 
 interface SettingsProps {
@@ -15,7 +16,10 @@ export const Settings = ({ isMobile = false }: SettingsProps) => {
 	const { state, dispatch, playSound } = useMycontext();
 	const [showResetConfirm, setShowResetConfirm] = useState(false);
 
-	const handleSettingChange = (setting: string, value: any) => {
+	// Both the drawer (isMobile) and any standalone use render the same body.
+	void isMobile;
+
+	const handleSettingChange = (setting: string, value: string) => {
 		playSound('click');
 		switch (setting) {
 			case 'matchType':
@@ -36,198 +40,82 @@ export const Settings = ({ isMobile = false }: SettingsProps) => {
 		setShowResetConfirm(false);
 	};
 
-	if (isMobile) {
-		return (
-			<div className="w-full [&_*]:text-inherit">
-				<div className="flex flex-col gap-5">
-					<h3 className="text-xl font-bold text-center">⚙️ Settings</h3>
-
-					<Select
-						label="Match Type"
-						value={state.matchType}
-						onChange={(value) => handleSettingChange('matchType', value)}
-						options={[
-							{ value: 'single', label: 'Single Round', emoji: '🎮' },
-							{ value: 'bestOf3', label: 'Best of 3', emoji: '🏆' },
-							{ value: 'bestOf5', label: 'Best of 5', emoji: '🏆' },
-						]}
-					/>
-
-					<Select
-						label="Difficulty"
-						value={state.difficulty}
-						onChange={(value) => handleSettingChange('difficulty', value)}
-						options={[
-							{ value: 'easy', label: 'Easy', emoji: '😊' },
-							{ value: 'medium', label: 'Medium', emoji: '🤔' },
-							{ value: 'hard', label: 'Hard', emoji: '😈' },
-						]}
-					/>
-
-					<Select
-						label="Theme"
-						value={state.theme}
-						onChange={(value) => handleSettingChange('theme', value)}
-						options={[
-							{ value: 'dark', label: 'Dark', emoji: '🌙' },
-							{ value: 'light', label: 'Light', emoji: '☀️' },
-							{ value: 'retro', label: 'Retro', emoji: '📺' },
-						]}
-					/>
-
-					{/* Sound Toggle */}
-					<button
-						onClick={() => {
-							playSound('click');
-							dispatch({ type: 'toggle_sound' });
-						}}
-						className='w-full h-11 rounded-xl font-bold text-sm transition-all' style={{background:'var(--accent-primary)',color:'#fff'}}>
-						{state.soundEnabled ? '🔊 Sound On' : '🔇 Sound Off'}
-					</button>
-
-					{/* Reset Game */}
-					<button
-						onClick={() => {
-							playSound('click');
-							setShowResetConfirm(true);
-						}}
-						className='w-full h-11 rounded-xl font-bold text-sm transition-all' style={{background:'#ef4444',color:'#fff'}}>
-						🔄 Reset Game
-					</button>
-
-					{/* Session Stats Summary */}
-					<div className="pt-4 border-t border-white/20">
-						<div className="text-sm text-center opacity-70">
-							<p>Session Stats</p>
-							<p className="mt-2">
-								🏆 {state.sessionStats.wins}W - {state.sessionStats.losses}L - {state.sessionStats.ties}T
-							</p>
-							{state.sessionStats.currentStreak > 0 && <p className="text-green-500 text-sm mt-2">🔥 Streak: {state.sessionStats.currentStreak}</p>}
-						</div>
-					</div>
-
-					{/* Reset Confirmation Modal */}
-					<AnimatePresence>
-						{showResetConfirm && (
-							<Modal
-								element={
-									<ConfirmationModal
-										title="Reset Game?"
-										message="This will reset your score, current match progress, and all session statistics. This action cannot be undone."
-										onConfirm={handleReset}
-										onCancel={() => {
-											playSound('click');
-											setShowResetConfirm(false);
-										}}
-									/>
-								}
-							/>
-						)}
-					</AnimatePresence>
-				</div>
-			</div>
-		);
-	}
-
 	return (
-		<>
-			<motion.div
-				initial={{ opacity: 0, x: -100 }}
-				animate={{ opacity: 1, x: 0 }}
-				exit={{ opacity: 0, x: -100 }}
-				className='fixed left-4 top-4 bottom-4 glass rounded-2xl p-5 z-40 min-w-[200px] hidden md:flex flex-col'>
-				<div className="flex flex-col gap-3 h-full overflow-y-auto">
-					<h3 className="text-lg font-bold ">⚙️ Settings</h3>
+		<div className='w-full flex flex-col gap-gutter-md'>
+			<Select
+				label='Match type'
+				value={state.matchType}
+				onChange={(value) => handleSettingChange('matchType', value)}
+				options={[
+					{ value: 'single', label: 'Single round' },
+					{ value: 'bestOf3', label: 'Best of 3' },
+					{ value: 'bestOf5', label: 'Best of 5' },
+				]}
+			/>
 
-					{/* Match Type */}
-					<Select
-						label="Match Type"
-						value={state.matchType}
-						onChange={(value) => handleSettingChange('matchType', value)}
-						options={[
-							{ value: 'single', label: 'Single Round', emoji: '🎮' },
-							{ value: 'bestOf3', label: 'Best of 3', emoji: '🏆' },
-							{ value: 'bestOf5', label: 'Best of 5', emoji: '🏆' },
-						]}
-					/>
+			<Select
+				label='Difficulty'
+				value={state.difficulty}
+				onChange={(value) => handleSettingChange('difficulty', value)}
+				options={[
+					{ value: 'easy', label: 'Easy' },
+					{ value: 'medium', label: 'Medium' },
+					{ value: 'hard', label: 'Hard' },
+				]}
+			/>
 
-					{/* Difficulty */}
-					<Select
-						label="Difficulty"
-						value={state.difficulty}
-						onChange={(value) => handleSettingChange('difficulty', value)}
-						options={[
-							{ value: 'easy', label: 'Easy', emoji: '😊' },
-							{ value: 'medium', label: 'Medium', emoji: '🤔' },
-							{ value: 'hard', label: 'Hard', emoji: '😈' },
-						]}
-					/>
+			<Select
+				label='Theme'
+				value={state.theme}
+				onChange={(value) => handleSettingChange('theme', value)}
+				options={[
+					{ value: 'light', label: 'Light' },
+					{ value: 'dark', label: 'Dark' },
+				]}
+			/>
 
-					{/* Theme */}
-					<Select
-						label="Theme"
-						value={state.theme}
-						onChange={(value) => handleSettingChange('theme', value)}
-						options={[
-							{ value: 'dark', label: 'Dark', emoji: '🌙' },
-							{ value: 'light', label: 'Light', emoji: '☀️' },
-							{ value: 'retro', label: 'Retro', emoji: '📺' },
-						]}
-					/>
+			{/* Sound toggle */}
+			<button
+				onClick={() => { playSound('click'); dispatch({ type: 'toggle_sound' }); }}
+				className='inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded-md bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-border dark:border-dark-border font-label text-label-md hover:bg-light-surface-hover dark:hover:bg-dark-surface-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'>
+				<Icon name={state.soundEnabled ? 'volume_up' : 'volume_off'} size={18} />
+				{state.soundEnabled ? 'Sound on' : 'Sound off'}
+			</button>
 
-					{/* Sound Toggle */}
-					<div className="mt-6 flex flex-col gap-6">
-						<button
-							onClick={() => {
-								playSound('click');
-								dispatch({ type: 'toggle_sound' });
-							}}
-							className='w-full h-11 rounded-xl font-bold text-sm transition-all' style={{background:'var(--accent-primary)',color:'#fff'}}>
-							{state.soundEnabled ? '🔊 Sound On' : '🔇 Sound Off'}
-						</button>
+			{/* Reset game */}
+			<button
+				onClick={() => { playSound('click'); setShowResetConfirm(true); }}
+				className='inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded-md bg-transparent text-lose border border-red-500/40 hover:bg-red-500/10 font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'>
+				<Icon name='restart_alt' size={18} />
+				Reset game
+			</button>
 
-						{/* Reset Game */}
-						<button
-							onClick={() => {
-								playSound('click');
-								setShowResetConfirm(true);
-							}}
-							className='w-full h-11 rounded-xl font-bold text-sm transition-all' style={{background:'#ef4444',color:'#fff'}}>
-							🔄 Reset Game
-						</button>
-					</div>
+			{/* Session summary */}
+			<div className='pt-gutter-md border-t border-light-border dark:border-dark-border text-center'>
+				<p className='font-label text-label-sm text-light-muted dark:text-dark-muted'>Session</p>
+				<p className='font-label text-label-md mt-gutter-xs tabular-nums'>
+					{state.sessionStats.wins}W &middot; {state.sessionStats.losses}L &middot; {state.sessionStats.ties}T
+				</p>
+				{state.sessionStats.currentStreak > 0 && (
+					<p className='font-label text-label-sm text-accent mt-gutter-xs'>Streak: {state.sessionStats.currentStreak}</p>
+				)}
+			</div>
 
-					{/* Session Stats Summary */}
-					<div className="pt-3 border-t border-white/20">
-						<div className="text-xs text-center">
-							<p>Session Stats</p>
-							<p className="mt-1">
-								🏆 {state.sessionStats.wins}W - {state.sessionStats.losses}L - {state.sessionStats.ties}T
-							</p>
-							{state.sessionStats.currentStreak > 0 && <p className="text-green-400 text-xs mt-1">🔥 Streak: {state.sessionStats.currentStreak}</p>}
-						</div>
-					</div>
-				</div>
-			</motion.div>
-
-			{/* Reset Confirmation Modal */}
+			{/* Reset confirmation */}
 			<AnimatePresence>
 				{showResetConfirm && (
 					<Modal
 						element={
 							<ConfirmationModal
-								title="Reset Game?"
-								message="This will reset your score, current match progress, and all session statistics. This action cannot be undone."
+								title='Reset game?'
+								message='This will reset your score, current match progress, and all session statistics. This action cannot be undone.'
 								onConfirm={handleReset}
-								onCancel={() => {
-									playSound('click');
-									setShowResetConfirm(false);
-								}}
+								onCancel={() => { playSound('click'); setShowResetConfirm(false); }}
 							/>
 						}
 					/>
 				)}
 			</AnimatePresence>
-		</>
+		</div>
 	);
 };

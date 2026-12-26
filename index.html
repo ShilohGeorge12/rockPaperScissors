@@ -2,12 +2,24 @@
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
+		<script>
+			// No-flash theme init: follow stored choice, else system, default light.
+			(function () {
+				try {
+					var stored = localStorage.getItem('rps_theme');
+					var dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+					if (dark) document.documentElement.classList.add('dark');
+				} catch (e) {}
+			})();
+		</script>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
-			rel="preload"
-			href="/font/BarlowSemiCondensed-Bold.ttf"
-			as="font"
-			type="font/ttf"
-			crossorigin="anonymous" />
+			href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+			rel="stylesheet" />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
+			rel="stylesheet" />
 		<link
 			rel="icon"
 			type="image/png"

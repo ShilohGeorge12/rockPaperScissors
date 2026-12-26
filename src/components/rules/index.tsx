@@ -17,7 +17,7 @@ export default function Rules() {
         <p className='text-2xl font-display font-bold' style={{ color: 'var(--text-primary)' }}>RULES</p>
         <button
           type='button'
-          className='w-10 h-10 rounded-xl flex items-center justify-center text-2xl transition-all hover:scale-110'
+          className='w-11 h-11 rounded-xl flex items-center justify-center text-2xl transition-all hover:scale-110'
           style={{ color: 'var(--text-muted)' }}
           onClick={() => dispatch({ type: 'view_rules_close', payload: { close: false } })}>
           <IoIosClose />

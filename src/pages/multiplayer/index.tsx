@@ -1,46 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import { toast } from 'react-toastify';
 
-import rock from '../../assets/images/icon-rock.svg';
-import paper from '../../assets/images/icon-paper.svg';
-import scissors from '../../assets/images/icon-scissors.svg';
+import { BackButton, Brand, ThemeToggle, TopBar } from '../../components/topBar';
+import { Icon } from '../../components/ui/icon';
+import { GestureIcon } from '../../components/ui/gestureIcons';
+import { SOCKET_URL } from '../../service/apiClient';
+import { statsService } from '../../service/stats.service';
+import { GameResult, MultiplayerRoom as Room, MultiplayerRoundResult as RoundResult, rockPaperScissors } from '../../types';
 
 type RoomState = 'lobby' | 'waiting' | 'playing' | 'finished';
 type MatchMode = 'bestOf3' | 'bestOf5';
 
-interface Room {
-	roomId: string;
-	hostId: string;
-	guestId: string | null;
-	hostName: string;
-	guestName: string | null;
-	matchMode: MatchMode;
-	hostWins: number;
-	guestWins: number;
-	neededWins: number;
-	currentRound: number;
-	status: string;
-}
+const MOVES: rockPaperScissors[] = ['Rock', 'Paper', 'Scissors'];
 
-interface RoundResult {
-	round: number;
-	hostMove: string;
-	guestMove: string;
-	winner: 'player1' | 'player2' | 'tie';
-	hostWins: number;
-	guestWins: number;
-}
-
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001';
+const MOVE_BTN =
+	'move-btn w-[104px] h-[104px] xs:w-[120px] xs:h-[120px] rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border shadow-sm flex flex-col items-center justify-center gap-gutter-sm transition-[transform,border-color,box-shadow] duration-state-change ease-state-change hover:border-accent hover:ring-2 hover:ring-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-95';
 
 // ── Lobby ───────────────────────────────────────────────
 export const MultiplayerLobby = () => {
-	const navigate = useNavigate();
-
 	const socketRef = useRef<Socket | null>(null);
+	// Credentials for reconnecting to the current room after a dropped socket.
+	const playerTokenRef = useRef<string | null>(null);
+	const roomIdRef = useRef<string | null>(null);
+	// Current player's role, kept in a ref so socket handlers read fresh values.
+	const roleRef = useRef<'host' | 'guest' | null>(null);
 
 	const [roomState, setRoomState] = useState<RoomState>('lobby');
 	const [playerName, setPlayerName] = useState('');
@@ -57,18 +41,40 @@ export const MultiplayerLobby = () => {
 		const socket = io(SOCKET_URL);
 		socketRef.current = socket;
 
-		socket.on('room_created', ({ roomId: id, room: r }) => {
+		// After an unexpected drop, Socket.IO reconnects with a new id; rejoin the
+		// room using the stored token so the match can continue.
+		socket.on('connect', () => {
+			if (playerTokenRef.current && roomIdRef.current) {
+				socket.emit('rejoin_room', { roomId: roomIdRef.current, playerToken: playerTokenRef.current });
+			}
+		});
+
+		socket.on('room_created', ({ roomId: id, room: r, playerToken }) => {
 			setRoom(r);
 			setRoomState('waiting');
 			setIsHost(true);
 			setRoomId(id);
+			playerTokenRef.current = playerToken;
+			roomIdRef.current = id;
+			roleRef.current = 'host';
 			toast.info(`Room ${id} created! Share the code with a friend.`);
 		});
 
-		socket.on('room_joined', ({ room: r }) => {
+		socket.on('room_joined', ({ roomId: id, room: r, playerToken }) => {
 			setRoom(r);
 			setRoomState('playing');
 			setIsHost(false);
+			playerTokenRef.current = playerToken;
+			roomIdRef.current = id ?? r?.roomId ?? roomIdRef.current;
+			roleRef.current = 'guest';
+		});
+
+		socket.on('rejoined', ({ room: r, role }) => {
+			setRoom(r);
+			setIsHost(role === 'host');
+			roleRef.current = role;
+			setRoomState(r.status === 'finished' ? 'finished' : r.status === 'waiting' ? 'waiting' : 'playing');
+			toast.success('Reconnected to your match');
 		});
 
 		socket.on('game_start', ({ room: r }) => {
@@ -81,6 +87,16 @@ export const MultiplayerLobby = () => {
 		socket.on('round_result', (result: RoundResult) => {
 			setLastResult(result);
 			setMyMove(null);
+			// Record this player's round into their stats (also drives achievements).
+			const role = roleRef.current;
+			if (role) {
+				const myMove = (role === 'host' ? result.hostMove : result.guestMove) as rockPaperScissors;
+				let outcome: GameResult;
+				if (result.winner === 'tie') outcome = 'tie';
+				else outcome = (result.winner === 'player1') === (role === 'host') ? 'win' : 'loss';
+				const points = outcome === 'win' ? 2 : outcome === 'loss' ? -2 : 0;
+				statsService.updateStats(outcome, myMove, points).catch(() => {});
+			}
 		});
 
 		socket.on('game_over', ({ winnerName: name }) => {
@@ -88,10 +104,21 @@ export const MultiplayerLobby = () => {
 			setRoomState('finished');
 		});
 
+		socket.on('opponent_disconnected', ({ leaverName }) => {
+			toast.warning(`${leaverName || 'Opponent'} disconnected, waiting for them to reconnect...`);
+		});
+
+		socket.on('opponent_reconnected', () => {
+			toast.success('Opponent reconnected');
+		});
+
 		socket.on('opponent_left', ({ leaverName }) => {
-			toast.warning(`${leaverName} left the game`);
+			toast.warning(`${leaverName || 'Opponent'} left the game`);
 			setRoomState('lobby');
 			setRoom(null);
+			playerTokenRef.current = null;
+			roomIdRef.current = null;
+			roleRef.current = null;
 		});
 
 		socket.on('error', ({ message }) => {
@@ -126,158 +153,209 @@ export const MultiplayerLobby = () => {
 		socketRef.current?.emit('leave_room');
 		setRoomState('lobby');
 		setRoom(null);
+		playerTokenRef.current = null;
+		roomIdRef.current = null;
+		roleRef.current = null;
 	};
+
+	const shell = (children: React.ReactNode, backTo: string | (() => void)) => (
+		<div className='min-h-screen flex flex-col'>
+			<TopBar
+				leading={
+					typeof backTo === 'string'
+						? <><BackButton to={backTo} /><Brand className='pl-gutter-xs' /></>
+						: <><button onClick={backTo} aria-label='Leave room' className='inline-flex items-center justify-center w-[44px] h-[44px] rounded-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border hover:bg-light-surface-hover dark:hover:bg-dark-surface-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'><Icon name='close' /></button><Brand className='pl-gutter-xs' /></>
+				}
+				center={<span className='font-headline text-headline-sm'>Multiplayer</span>}
+				trailing={<ThemeToggle />}
+			/>
+			{children}
+		</div>
+	);
 
 	// ── Lobby UI ──
 	if (roomState === 'lobby') {
-		return (
-			<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className='w-full max-w-md mx-auto p-6 flex flex-col gap-6'>
-				<h1 className="text-3xl font-bold " style={{ color: 'var(--text-primary)' }}>🎮 Multiplayer</h1>
-				<p className="" style={{ color: 'var(--text-primary)' }}>Challenge a friend in real-time!</p>
+		return shell(
+			<main className='w-full flex-1 flex items-center justify-center px-page-margin-mobile md:px-page-margin py-section'>
+				<div className='w-full max-w-md flex flex-col gap-gutter-xl animate-scale-in'>
+					<div className='flex flex-col gap-gutter-xs'>
+						<div className='flex items-center gap-gutter-sm'>
+							<Icon name='group' size={26} className='text-accent' />
+							<h1 className='font-headline text-headline-lg'>Multiplayer</h1>
+						</div>
+						<p className='font-body text-body-md text-light-muted dark:text-dark-muted'>Challenge a friend in real time. Create a room and share the code.</p>
+					</div>
 
-				<div>
-					<label className="block text-sm " style={{ color: 'var(--text-primary)' }}>Your Name</label>
-					<input
-						value={playerName}
-						onChange={(e) => setPlayerName(e.target.value)}
-						placeholder='Enter your name'
-						className="w-full px-4 py-3 rounded-lg glass " style={{ color: 'var(--text-primary)' }}
-					/>
+					<div className='flex flex-col gap-gutter-md'>
+						<div className='w-full'>
+							<label htmlFor='mp-name' className='block font-label text-label-md text-light-muted dark:text-dark-muted mb-gutter-sm'>Your name</label>
+							<input
+								id='mp-name'
+								value={playerName}
+								onChange={(e) => setPlayerName(e.target.value)}
+								placeholder='Enter your name'
+								className='flex h-[44px] w-full rounded-md px-gutter-md text-body-md bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-border dark:border-dark-border placeholder:text-light-muted dark:placeholder:text-dark-muted transition-colors duration-state-change ease-state-change focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent'
+							/>
+						</div>
+
+						<div className='w-full'>
+							<span className='block font-label text-label-md text-light-muted dark:text-dark-muted mb-gutter-sm'>Match mode</span>
+							<div role='radiogroup' aria-label='Match mode' className='grid grid-cols-2 gap-gutter-xs p-gutter-xs rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border'>
+								{(['bestOf3', 'bestOf5'] as MatchMode[]).map((m) => {
+									const active = matchMode === m;
+									return (
+										<button
+											key={m}
+											role='radio'
+											aria-checked={active}
+											onClick={() => setMatchMode(m)}
+											className={`min-h-[44px] rounded-full font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+												active ? 'bg-accent text-on-accent shadow-sm' : 'text-light-muted dark:text-dark-muted hover:text-light-on-background dark:hover:text-dark-on-background'
+											}`}>
+											{m === 'bestOf5' ? 'Best of 5' : 'Best of 3'}
+										</button>
+									);
+								})}
+							</div>
+						</div>
+
+						<button
+							onClick={createRoom}
+							className='inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded-md bg-accent text-on-accent font-label text-label-lg shadow-cta hover:bg-accent-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.99]'>
+							<Icon name='add' />
+							Create room
+						</button>
+					</div>
+
+					<div className='flex items-center gap-gutter-md'>
+						<span className='h-px flex-1 bg-light-border dark:bg-dark-border' />
+						<span className='font-label text-label-sm text-light-muted dark:text-dark-muted'>or join existing</span>
+						<span className='h-px flex-1 bg-light-border dark:bg-dark-border' />
+					</div>
+
+					<div className='flex flex-col sm:flex-row gap-gutter-sm'>
+						<input
+							value={roomId}
+							onChange={(e) => setRoomId(e.target.value.toUpperCase())}
+							placeholder='Room code'
+							maxLength={6}
+							aria-label='Room code'
+							className='flex-1 h-[44px] rounded-md px-gutter-md text-body-md tracking-[0.2em] uppercase bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-border dark:border-dark-border placeholder:text-light-muted dark:placeholder:text-dark-muted placeholder:tracking-normal placeholder:normal-case transition-colors duration-state-change ease-state-change focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent'
+						/>
+						<button
+							onClick={joinRoom}
+							className='inline-flex items-center justify-center min-h-[44px] px-gutter-lg py-gutter-sm rounded-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-label text-label-lg hover:bg-light-surface-hover dark:hover:bg-dark-surface-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.99]'>
+							Join
+						</button>
+					</div>
 				</div>
-
-				<div>
-					<label className="block text-sm " style={{ color: 'var(--text-primary)' }}>Match Mode</label>
-					<select
-						value={matchMode}
-						onChange={(e) => setMatchMode(e.target.value as MatchMode)}
-						className="w-full px-4 py-3 rounded-lg glass " style={{ color: 'var(--text-primary)' }}>
-						<option value='bestOf3'>Best of 3</option>
-						<option value='bestOf5'>Best of 5</option>
-					</select>
-				</div>
-
-				<button onClick={createRoom} className="w-full py-3 text-lg font-bold " style={{ color: 'var(--text-primary)' }}>
-					Create Room
-				</button>
-
-				<div className='flex items-center gap-3'>
-					<div className='h-px flex-1 bg-white/20' />
-					<span className="" style={{ color: 'var(--text-primary)' }}>or join existing</span>
-					<div className='h-px flex-1 bg-white/20' />
-				</div>
-
-				<div className='flex gap-3'>
-					<input
-						value={roomId}
-						onChange={(e) => setRoomId(e.target.value.toUpperCase())}
-						placeholder='Room Code'
-						maxLength={6}
-						className="flex-1 px-4 py-3 rounded-lg glass " style={{ color: 'var(--text-primary)' }}
-					/>
-					<button onClick={joinRoom} className="px-6 py-3 font-bold " style={{ color: 'var(--text-primary)' }}>
-						Join
-					</button>
-				</div>
-
-				<button onClick={() => navigate('/')} className="" style={{ color: 'var(--text-primary)' }}>← Back to Main Menu</button>
-			</motion.div>
+			</main>,
+			'/menu'
 		);
 	}
 
 	// ── Waiting UI ──
 	if (roomState === 'waiting' && room) {
-		return (
-			<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className='w-full max-w-md mx-auto p-6 flex flex-col items-center gap-6'>
-				<h1 className="text-3xl font-bold " style={{ color: 'var(--text-primary)' }}>🏠 Room Created</h1>
-				<div className='p-6 glass rounded-2xl text-center w-full'>
-					<p className="" style={{ color: 'var(--text-primary)' }}>Share this code:</p>
-					<p className='text-5xl font-bold text-yellow-400 tracking-[0.3em]'>{room.roomId}</p>
+		return shell(
+			<main className='w-full flex-1 flex items-center justify-center px-page-margin-mobile md:px-page-margin py-section'>
+				<div className='w-full max-w-md flex flex-col items-center gap-gutter-xl text-center animate-scale-in'>
+					<div className='flex flex-col gap-gutter-xs'>
+						<h1 className='font-headline text-headline-lg'>Room created</h1>
+						<p className='font-body text-body-md text-light-muted dark:text-dark-muted'>Share this code with a friend to start.</p>
+					</div>
+					<div className='w-full rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-xl flex flex-col gap-gutter-sm items-center'>
+						<span className='font-label text-label-sm text-light-muted dark:text-dark-muted'>Room code</span>
+						<span className='font-display text-display-lg-mobile md:text-display-lg text-accent tracking-[0.2em]'>{room.roomId}</span>
+					</div>
+					<div className='flex items-center gap-gutter-sm font-body text-body-md text-light-muted dark:text-dark-muted'>
+						<Icon name='hourglass_empty' size={18} className='animate-spin' />
+						Waiting for opponent...
+					</div>
+					<button
+						onClick={leaveRoom}
+						className='inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded-md bg-transparent text-lose border border-red-500/40 hover:bg-red-500/10 font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'>
+						Cancel and leave
+					</button>
 				</div>
-				<p className="" style={{ color: 'var(--text-primary)' }}>Waiting for opponent...</p>
-				<button onClick={leaveRoom} className='px-4 py-2 text-sm text-red-400 hover:text-red-300 transition'>Cancel & Leave</button>
-			</motion.div>
+			</main>,
+			leaveRoom
 		);
 	}
 
-	// ── Playing UI ──
+	// ── Playing / Finished UI ──
 	if ((roomState === 'playing' || roomState === 'finished') && room) {
 		const opponentName = isHost ? (room.guestName || 'Opponent') : room.hostName;
 		const myWins = isHost ? room.hostWins : room.guestWins;
 		const oppWins = isHost ? room.guestWins : room.hostWins;
+		const iWonLast = lastResult && (lastResult.winner === 'player1') === isHost;
 
-		return (
-			<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className='w-full max-w-lg mx-auto p-6 flex flex-col items-center gap-6'>
+		return shell(
+			<main className='w-full flex-1 flex flex-col items-center justify-center px-page-margin-mobile md:px-page-margin py-gutter-xl gap-gutter-xl'>
 				{/* Scoreboard */}
-				<div className='w-full flex justify-between items-center text-center'>
-					<div>
-						<p className="text-lg font-bold " style={{ color: 'var(--text-primary)' }}>You</p>
-						<p className='text-3xl font-bold text-green-400'>{myWins}</p>
+				<div className='w-full max-w-lg grid grid-cols-3 items-center gap-gutter-sm'>
+					<div className='rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-md flex flex-col items-center gap-gutter-xs'>
+						<span className='font-label text-label-sm text-light-muted dark:text-dark-muted'>You</span>
+						<span className='font-display text-headline-lg tabular-nums'>{myWins}</span>
 					</div>
-					<div>
-						<p className="text-sm " style={{ color: 'var(--text-primary)' }}>Round {room.currentRound}</p>
-						<p className="text-xs " style={{ color: 'var(--text-primary)' }}>{room.matchMode === 'bestOf5' ? 'Best of 5' : 'Best of 3'}</p>
+					<div className='flex flex-col items-center gap-gutter-xs'>
+						<span className='font-label text-label-sm text-light-muted dark:text-dark-muted'>Round {room.currentRound}</span>
+						<span className='inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-accent text-on-accent font-label text-label-sm'>{room.matchMode === 'bestOf5' ? 'Best of 5' : 'Best of 3'}</span>
 					</div>
-					<div>
-						<p className="text-lg font-bold " style={{ color: 'var(--text-primary)' }}>{opponentName}</p>
-						<p className='text-3xl font-bold text-red-400'>{oppWins}</p>
+					<div className='rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-md flex flex-col items-center gap-gutter-xs'>
+						<span className='font-label text-label-sm text-light-muted dark:text-dark-muted truncate max-w-full'>{opponentName}</span>
+						<span className='font-display text-headline-lg tabular-nums'>{oppWins}</span>
 					</div>
 				</div>
 
 				{/* Last round result */}
-				{lastResult && (
-					<motion.div
-						initial={{ scale: 0 }}
-						animate={{ scale: 1 }}
-						className='p-4 glass rounded-xl text-center'>
-						<p className="" style={{ color: 'var(--text-primary)' }}>Last Round</p>
-						<p className="" style={{ color: 'var(--text-primary)' }}>
-							{lastResult.hostMove} vs {lastResult.guestMove}
-						</p>
-						<p className={`font-bold ${lastResult.winner === 'player1' === isHost ? 'text-green-400' : lastResult.winner === 'tie' ? 'text-yellow-400' : 'text-red-400'}`}>
-							{lastResult.winner === 'tie' ? 'Tie!' : (lastResult.winner === 'player1' === isHost ? 'You won!' : 'Opponent won!')}
-						</p>
-					</motion.div>
+				{lastResult && roomState === 'playing' && (
+					<div className='flex flex-col items-center gap-gutter-xs text-center animate-scale-in'>
+						<span className='font-label text-label-sm text-light-muted dark:text-dark-muted'>Last round: {lastResult.hostMove} vs {lastResult.guestMove}</span>
+						<span className={`font-headline text-headline-md ${lastResult.winner === 'tie' ? 'text-light-muted dark:text-dark-muted' : iWonLast ? 'text-accent' : 'text-lose'}`}>
+							{lastResult.winner === 'tie' ? 'Tie' : iWonLast ? 'You won the round' : 'Opponent won the round'}
+						</span>
+					</div>
 				)}
 
-				{/* Game Over */}
+				{/* Game over */}
 				{roomState === 'finished' && winnerName && (
-					<motion.div
-						initial={{ scale: 0 }}
-						animate={{ scale: 1 }}
-						className='p-6 bg-yellow-500/20 rounded-2xl text-center w-full'>
-						<p className='text-4xl mb-2'>🏆</p>
-						<p className="text-2xl font-bold " style={{ color: 'var(--text-primary)' }}>
-							{winnerName === playerName ? 'You Win!' : `${winnerName} Wins!`}
-						</p>
-						<div className='flex gap-4 mt-4 justify-center'>
-							<button onClick={rematch} className="px-6 py-2  " style={{ color: 'var(--text-primary)' }}>Rematch</button>
-							<button onClick={leaveRoom} className="px-6 py-2  " style={{ color: 'var(--text-primary)' }}>Leave</button>
+					<div className='w-full max-w-md rounded-lg bg-light-surface dark:bg-dark-surface border border-accent shadow-soft p-gutter-xl flex flex-col items-center gap-gutter-md text-center animate-scale-in'>
+						<Icon name='emoji_events' size={40} className='text-accent' filled />
+						<h2 className='font-display text-display-lg-mobile'>{winnerName === playerName ? 'You win!' : `${winnerName} wins!`}</h2>
+						<div className='flex flex-col sm:flex-row gap-gutter-sm w-full sm:w-auto'>
+							<button onClick={rematch} className='inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded-md bg-accent text-on-accent font-label text-label-lg shadow-cta hover:bg-accent-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.99]'>
+								<Icon name='replay' /> Rematch
+							</button>
+							<button onClick={leaveRoom} className='inline-flex items-center justify-center min-h-[44px] px-gutter-lg py-gutter-sm rounded-md bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-label text-label-lg hover:bg-light-surface-hover dark:hover:bg-dark-surface-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'>
+								Leave
+							</button>
 						</div>
-					</motion.div>
+					</div>
 				)}
 
 				{/* Move buttons */}
 				{roomState === 'playing' && !myMove && (
-					<div className='flex gap-6'>
-						<motion.button whileTap={{ scale: 0.85 }} onClick={() => makeMove('Rock')}
-							className='border-red-600 border-[16px] rounded-[50%] p-5 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-red-400 cursor-pointer'>
-							<img src={rock} alt='rock' className='w-10 pointer-events-none' />
-						</motion.button>
-						<motion.button whileTap={{ scale: 0.85 }} onClick={() => makeMove('Paper')}
-							className='border-blue-600 border-[16px] rounded-[50%] p-5 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-blue-400 cursor-pointer'>
-							<img src={paper} alt='paper' className='w-10 pointer-events-none' />
-						</motion.button>
-						<motion.button whileTap={{ scale: 0.85 }} onClick={() => makeMove('Scissors')}
-							className='border-yellow-600 border-[16px] rounded-[50%] p-5 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400 cursor-pointer'>
-							<img src={scissors} alt='scissors' className='w-10 pointer-events-none' />
-						</motion.button>
+					<div className='flex flex-col items-center gap-gutter-md'>
+						<p className='font-headline text-headline-sm'>Choose your move</p>
+						<div className='flex gap-gutter-md' role='group' aria-label='Move selection'>
+							{MOVES.map((m) => (
+								<button key={m} type='button' aria-label={`Choose ${m}`} onClick={() => makeMove(m)} className={MOVE_BTN}>
+									<GestureIcon move={m} className='w-9 h-9' />
+									<span className='font-label text-label-md'>{m}</span>
+								</button>
+							))}
+						</div>
 					</div>
 				)}
 
 				{myMove && roomState === 'playing' && (
-					<p className="" style={{ color: 'var(--text-primary)' }}>Waiting for opponent...</p>
+					<div className='flex items-center gap-gutter-sm font-body text-body-md text-light-muted dark:text-dark-muted'>
+						<Icon name='hourglass_empty' size={18} className='animate-spin' />
+						Waiting for opponent...
+					</div>
 				)}
-			</motion.div>
+			</main>,
+			leaveRoom
 		);
 	}
 

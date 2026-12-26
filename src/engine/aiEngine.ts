@@ -81,7 +81,7 @@ function antiMove(target: rockPaperScissors): rockPaperScissors {
 }
 
 // ---------------------------------------------------------------------------
-// Easy AI — "Forgiving Bot"
+// Easy AI - "Forgiving Bot"
 //
 // Philosophy: The player should feel like a winner. The AI intentionally
 // picks moves that give the player an advantage.
@@ -105,7 +105,7 @@ function easyAI(history: GameHistoryEntry[]): rockPaperScissors {
 	const roll = Math.random();
 
 	if (roll < 0.40) {
-		// LOSE to player — give them a win
+		// LOSE to player - give them a win
 		return antiMove(lastPlayerMove);
 	}
 
@@ -121,7 +121,7 @@ function easyAI(history: GameHistoryEntry[]): rockPaperScissors {
 }
 
 // ---------------------------------------------------------------------------
-// Medium AI — "Competent Strategist"
+// Medium AI - "Competent Strategist"
 //
 // Philosophy: A fair opponent that makes smart choices but isn't unbeatable.
 // Uses pattern recognition and counter-strategies but leaves openings.
@@ -176,7 +176,7 @@ function mediumAI(history: GameHistoryEntry[]): rockPaperScissors {
 }
 
 // ---------------------------------------------------------------------------
-// Hard AI — "Predatory Algorithm"
+// Hard AI - "Predatory Algorithm"
 //
 // Philosophy: Nearly unbeatable. Uses layered pattern analysis with
 // multi-time-window frequency analysis, second-order Markov chains,
@@ -198,7 +198,7 @@ function hardAI(history: GameHistoryEntry[]): rockPaperScissors {
 	const n = playerMoves.length;
 
 	if (n === 0) {
-		// Open with Paper (beats Rock — the most intuitive first pick)
+		// Open with Paper (beats Rock - the most intuitive first pick)
 		return 'Paper';
 	}
 
@@ -295,7 +295,7 @@ function hardAI(history: GameHistoryEntry[]): rockPaperScissors {
 	// First-order Markov (weight: 3)
 	scores[markovPredicted] += 3;
 
-	// Second-order Markov (weight: 4 — most specific)
+	// Second-order Markov (weight: 4 - most specific)
 	scores[markov2Predicted] += 4;
 
 	// Anti-streak (weight: 3)
@@ -321,7 +321,7 @@ function hardAI(history: GameHistoryEntry[]): rockPaperScissors {
 		return BEATS[bestMove];
 	}
 
-	// Strategic misdirect — sometimes go for the second-best prediction
+	// Strategic misdirect - sometimes go for the second-best prediction
 	if (roll < 0.90 && n >= 5) {
 		// Counter the second-most predicted move
 		const secondBest = MOVES.filter((m) => m !== bestMove).sort(
@@ -330,7 +330,7 @@ function hardAI(history: GameHistoryEntry[]): rockPaperScissors {
 		return BEATS[secondBest];
 	}
 
-	// Pure random (very rare — keeps AI from being fully deterministic)
+	// Pure random (very rare - keeps AI from being fully deterministic)
 	return MOVES[Math.floor(Math.random() * 3)];
 }
 
@@ -340,7 +340,7 @@ function hardAI(history: GameHistoryEntry[]): rockPaperScissors {
 
 /**
  * Generate the CPU's move based on difficulty and game history.
- * This is the main entry point — call this instead of Math.random().
+ * This is the main entry point - call this instead of Math.random().
  */
 export function generateCPUMove(difficulty: Difficulty, history: GameHistoryEntry[]): rockPaperScissors {
 	switch (difficulty) {
@@ -361,7 +361,7 @@ export function generateCPUMove(difficulty: Difficulty, history: GameHistoryEntr
 export function getDifficultyDescription(difficulty: Difficulty): string {
 	switch (difficulty) {
 		case 'easy':
-			return 'The CPU makes generous choices — expect to win more often than not.';
+			return 'The CPU makes generous choices - expect to win more often than not.';
 		case 'medium':
 			return 'The CPU learns from your patterns and adapts. Stay unpredictable!';
 		case 'hard':

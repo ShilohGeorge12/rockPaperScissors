@@ -1,7 +1,7 @@
 interface ImageCaptionProps {
   src: string;
   caption: string;
-  color: 'border-red-600' | 'border-blue-600' | 'border-yellow-600';
+  color: 'border-accent-rock' | 'border-accent-paper' | 'border-accent-scissors';
 }
 
 export function ImageCaption({ src, caption, color }: ImageCaptionProps) {

@@ -1,26 +1,17 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+import { AchievementCheckResult, AchievementItem, AchievementSummary } from '../types';
+import { apiRequest } from './apiClient';
 
 class AchievementService {
-	private async request(endpoint: string, options: RequestInit = {}) {
-		const response = await fetch(`${API_URL}${endpoint}`, {
-			...options,
-			headers: { 'Content-Type': 'application/json', ...options.headers as Record<string, string> },
-		});
-		const result = (await response.json()) as { error?: string; data: any };
-		if (!response.ok) throw new Error(result.error || 'Achievement API Error');
-		return result.data;
-	}
-
 	async getAll() {
-		return this.request('/achievements');
+		return apiRequest<AchievementItem[]>('/achievements');
 	}
 
 	async checkAndUnlock() {
-		return this.request('/achievements/check', { method: 'POST' });
+		return apiRequest<AchievementCheckResult>('/achievements/check', { method: 'POST' });
 	}
 
 	async getStats() {
-		return this.request('/achievements/stats');
+		return apiRequest<AchievementSummary>('/achievements/stats');
 	}
 }
 

@@ -1,33 +1,24 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+import { TournamentData } from '../types';
+import { apiRequest } from './apiClient';
 
 class TournamentService {
-	private async request(endpoint: string, options: RequestInit = {}) {
-		const response = await fetch(`${API_URL}${endpoint}`, {
-			...options,
-			headers: { 'Content-Type': 'application/json', ...options.headers as Record<string, string> },
-		});
-		const result = (await response.json()) as { error?: string; data: any };
-		if (!response.ok) throw new Error(result.error || 'Tournament API Error');
-		return result.data;
-	}
-
 	async create(name: string, size: 4 | 8 | 16) {
-		return this.request('/tournament/create', {
+		return apiRequest<TournamentData>('/tournament/create', {
 			method: 'POST',
 			body: JSON.stringify({ name, size }),
 		});
 	}
 
 	async join(tournamentId: string) {
-		return this.request(`/tournament/${tournamentId}/join`, { method: 'POST' });
+		return apiRequest<TournamentData>(`/tournament/${tournamentId}/join`, { method: 'POST' });
 	}
 
 	async getTournament(tournamentId: string) {
-		return this.request(`/tournament/${tournamentId}`);
+		return apiRequest<TournamentData>(`/tournament/${tournamentId}`);
 	}
 
 	async listTournaments() {
-		return this.request('/tournament/list');
+		return apiRequest<TournamentData[]>('/tournament/list');
 	}
 
 	async submitMatch(tournamentId: string, matchId: string, data: {
@@ -35,7 +26,7 @@ class TournamentService {
 		player1Move?: string;
 		player2Move?: string;
 	}) {
-		return this.request(`/tournament/${tournamentId}/match/${matchId}/result`, {
+		return apiRequest<TournamentData>(`/tournament/${tournamentId}/match/${matchId}/result`, {
 			method: 'POST',
 			body: JSON.stringify(data),
 		});

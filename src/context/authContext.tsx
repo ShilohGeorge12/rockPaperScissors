@@ -1,14 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
 import { authService } from '../service/auth.service';
-
-interface User {
-  id: string;
-  username: string;
-  email: string;
-  avatar: string;
-  createdAt: string;
-}
+import { AuthUser as User } from '../types';
 
 interface AuthContextType {
   user: User | null;
@@ -47,7 +40,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
       setIsLoading(false);
     };
-    init();
+    void init();
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {

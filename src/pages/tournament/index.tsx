@@ -1,22 +1,103 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 
+import { generateCPUMove } from '../../engine/aiEngine';
 import { tournamentService } from '../../service/tournament.service';
+import { BackButton, Brand, ThemeToggle, TopBar } from '../../components/topBar';
+import { Icon } from '../../components/ui/icon';
+import { GestureIcon } from '../../components/ui/gestureIcons';
+import { LoadingComponent } from '../../components/loading';
+import {
+	GameHistoryEntry,
+	rockPaperScissors,
+	TournamentData as Tournament,
+	TournamentMatch as Match,
+} from '../../types';
 
-interface Tournament {
-	tournamentId: string;
-	name: string;
-	hostId: string;
-	participants: string[];
-	size: number;
-	currentRound: number;
-	totalRounds: number;
-	brackets: any[];
-	status: 'waiting' | 'in_progress' | 'completed';
-	winner?: string;
-}
+// Render a participant id as a friendly label.
+const label = (id: string | null, hostId: string): string => {
+	if (!id) return 'TBD';
+	if (id === hostId) return 'You';
+	if (id.startsWith('bot:')) return id.slice(4);
+	return id.slice(0, 8) + '...';
+};
+
+const determineWinner = (player: rockPaperScissors, cpu: rockPaperScissors): 'win' | 'loss' | 'tie' => {
+	if (player === cpu) return 'tie';
+	if ((player === 'Rock' && cpu === 'Scissors') || (player === 'Scissors' && cpu === 'Paper') || (player === 'Paper' && cpu === 'Rock')) return 'win';
+	return 'loss';
+};
+
+const MOVES: rockPaperScissors[] = ['Rock', 'Paper', 'Scissors'];
+
+const MOVE_BTN =
+	'move-btn w-[88px] h-[88px] rounded-full bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border shadow-sm flex flex-col items-center justify-center gap-gutter-xs transition-[transform,border-color,box-shadow] duration-state-change ease-state-change hover:border-accent hover:ring-2 hover:ring-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-95';
+
+// ── A single best-of-3 match the human plays against a CPU opponent ──
+const MatchPlay = ({ opponentLabel, onResolve }: { opponentLabel: string; onResolve: (didWin: boolean) => void }) => {
+	const [history, setHistory] = useState<GameHistoryEntry[]>([]);
+	const [myWins, setMyWins] = useState(0);
+	const [oppWins, setOppWins] = useState(0);
+	const [lastLine, setLastLine] = useState<string | null>(null);
+	const [done, setDone] = useState(false);
+
+	const play = (move: rockPaperScissors) => {
+		if (done) return;
+		const cpu = generateCPUMove('medium', history);
+		const result = determineWinner(move, cpu);
+
+		const nextHistory: GameHistoryEntry[] = [
+			...history,
+			{ round: history.length + 1, playerMove: move, cpuMove: cpu, result, pointsChange: 0, timestamp: new Date() },
+		];
+		setHistory(nextHistory);
+
+		let mw = myWins;
+		let ow = oppWins;
+		if (result === 'win') mw++;
+		else if (result === 'loss') ow++;
+		setMyWins(mw);
+		setOppWins(ow);
+		setLastLine(`You played ${move}, ${opponentLabel} played ${cpu}. ${result === 'win' ? 'You won' : result === 'loss' ? 'You lost' : 'Tie'} this round.`);
+
+		if (mw >= 2 || ow >= 2) {
+			setDone(true);
+			setTimeout(() => onResolve(mw >= 2), 700);
+		}
+	};
+
+	return (
+		<div className='rounded-lg bg-light-surface dark:bg-dark-surface border border-accent shadow-soft p-gutter-lg flex flex-col items-center gap-gutter-md'>
+			<p className='font-headline text-headline-sm text-center'>Your match vs {opponentLabel}</p>
+			<div className='flex items-center gap-gutter-lg'>
+				<div className='flex flex-col items-center gap-gutter-xs'>
+					<span className='font-label text-label-sm text-light-muted dark:text-dark-muted'>You</span>
+					<span className='font-display text-headline-lg tabular-nums'>{myWins}</span>
+				</div>
+				<span className='font-label text-label-sm text-light-muted dark:text-dark-muted'>Best of 3</span>
+				<div className='flex flex-col items-center gap-gutter-xs'>
+					<span className='font-label text-label-sm text-light-muted dark:text-dark-muted truncate max-w-[120px]'>{opponentLabel}</span>
+					<span className='font-display text-headline-lg tabular-nums'>{oppWins}</span>
+				</div>
+			</div>
+
+			{lastLine && <p className='font-body text-body-sm text-center text-light-muted dark:text-dark-muted'>{lastLine}</p>}
+
+			{!done && (
+				<div className='flex gap-gutter-sm' role='group' aria-label='Move selection'>
+					{MOVES.map((m) => (
+						<button key={m} type='button' aria-label={`Choose ${m}`} onClick={() => play(m)} className={MOVE_BTN}>
+							<GestureIcon move={m} className='w-7 h-7' />
+							<span className='font-label text-label-sm'>{m}</span>
+						</button>
+					))}
+				</div>
+			)}
+			{done && <p className='font-body text-body-sm text-light-muted dark:text-dark-muted'>Recording result...</p>}
+		</div>
+	);
+};
 
 // ── Tournament Lobby ────────────────────────────────────
 export const TournamentLobby = () => {
@@ -40,7 +121,7 @@ export const TournamentLobby = () => {
 		try {
 			const t = await tournamentService.create(newName, newSize);
 			toast.success('Tournament created!');
-			navigate(`/tournament/${t.tournamentId}`);
+			void navigate(`/tournament/${t.tournamentId}`);
 		} catch {
 			toast.error('Failed to create tournament');
 		} finally {
@@ -48,178 +129,245 @@ export const TournamentLobby = () => {
 		}
 	};
 
-	const handleJoin = async (tournamentId: string) => {
-		try {
-			await tournamentService.join(tournamentId);
-			toast.success('Joined!');
-			navigate(`/tournament/${tournamentId}`);
-		} catch (err: any) {
-			toast.error(err.message || 'Failed to join');
-		}
-	};
+	const completed = tournaments.filter((t) => t.status === 'completed');
 
 	return (
-		<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className='w-full max-w-2xl mx-auto p-6'>
-			<div className='flex items-center justify-between mb-6'>
-				<h1 className="text-3xl font-bold " style={{color:'var(--text-primary)'}}>🏆 Tournaments</h1>
-				<button onClick={() => navigate('/')} className="px-4 py-2 text-sm " style={{color:'var(--text-primary)'}}>← Back</button>
-			</div>
+		<div className='min-h-screen flex flex-col'>
+			<TopBar
+				leading={<><BackButton to='/menu' /><Brand className='pl-gutter-xs' /></>}
+				trailing={<ThemeToggle />}
+			/>
 
-			{/* Create new */}
-			<div className='p-4 glass rounded-xl mb-6'>
-				<h3 className="text-lg font-bold " style={{color:'var(--text-primary)'}}>Create Tournament</h3>
-				<div className='flex gap-3 items-end'>
-					<div className='flex-1'>
-						<label className="block text-sm " style={{color:'var(--text-primary)'}}>Name</label>
-						<input
-							value={newName}
-							onChange={(e) => setNewName(e.target.value)}
-							placeholder='My Tournament'
-							className="w-full px-3 py-2 rounded-lg glass " style={{color:'var(--text-primary)'}}
-						/>
+			<main className='w-full flex-1 px-page-margin-mobile md:px-page-margin py-gutter-xl flex flex-col gap-gutter-lg max-w-3xl mx-auto'>
+				<div className='flex flex-col gap-gutter-xs'>
+					<div className='flex items-center gap-gutter-sm'>
+						<Icon name='emoji_events' size={26} className='text-accent' />
+						<h1 className='font-headline text-headline-lg'>Tournaments</h1>
 					</div>
-					<div>
-						<label className="block text-sm " style={{color:'var(--text-primary)'}}>Size</label>
-						<select
-							value={newSize}
-							onChange={(e) => setNewSize(Number(e.target.value) as 4 | 8 | 16)}
-							className="px-3 py-2 rounded-lg glass " style={{color:'var(--text-primary)'}}>
-							<option value={4}>4 Players</option>
-							<option value={8}>8 Players</option>
-							<option value={16}>16 Players</option>
-						</select>
-					</div>
-					<button
-						onClick={handleCreate}
-						disabled={creating}
-						className="px-4 py-2  " style={{color:'var(--text-primary)'}}>
-						Create
-					</button>
+					<p className='font-body text-body-md text-light-muted dark:text-dark-muted'>Remaining spots are filled by CPU bots and your bracket starts right away.</p>
 				</div>
-			</div>
 
-			{/* Existing tournaments */}
-			<h3 className="text-lg font-bold " style={{color:'var(--text-primary)'}}>Open Tournaments</h3>
-			{loading ? (
-				<p className="" style={{color:'var(--text-primary)'}}>Loading...</p>
-			) : tournaments.filter((t) => t.status === 'waiting').length === 0 ? (
-				<p className="" style={{color:'var(--text-primary)'}}>No open tournaments. Create one!</p>
-			) : (
-				<div className='space-y-3'>
-					{tournaments.filter((t) => t.status === 'waiting').map((t) => (
-						<div key={t.tournamentId} className='p-4 glass rounded-xl flex justify-between items-center'>
-							<div>
-								<p className="font-bold " style={{color:'var(--text-primary)'}}>{t.name}</p>
-								<p className="text-sm " style={{color:'var(--text-primary)'}}>{t.participants.length}/{t.size} players</p>
-							</div>
-							<button
-								onClick={() => handleJoin(t.tournamentId)}
-								className="px-4 py-2  " style={{color:'var(--text-primary)'}}>
-								Join
-							</button>
+				{/* Create new */}
+				<section className='rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-lg flex flex-col gap-gutter-md'>
+					<h2 className='font-headline text-headline-sm'>Create tournament</h2>
+					<div className='flex flex-col sm:flex-row gap-gutter-md sm:items-end'>
+						<div className='flex-1'>
+							<label htmlFor='t-name' className='block font-label text-label-md text-light-muted dark:text-dark-muted mb-gutter-sm'>Name</label>
+							<input
+								id='t-name'
+								value={newName}
+								onChange={(e) => setNewName(e.target.value)}
+								placeholder='My tournament'
+								className='flex h-[44px] w-full rounded-md px-gutter-md text-body-md bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface border border-light-border dark:border-dark-border placeholder:text-light-muted dark:placeholder:text-dark-muted transition-colors duration-state-change ease-state-change focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent'
+							/>
 						</div>
-					))}
-				</div>
-			)}
-
-			{/* Recent completed */}
-			{tournaments.filter((t) => t.status === 'completed').length > 0 && (
-				<>
-					<h3 className="text-lg font-bold " style={{color:'var(--text-primary)'}}>Recent Results</h3>
-					<div className='space-y-3'>
-						{tournaments.filter((t) => t.status === 'completed').slice(0, 5).map((t) => (
-							<div key={t.tournamentId} className='p-4 glass rounded-xl opacity-60'>
-								<p className="font-bold " style={{color:'var(--text-primary)'}}>{t.name}</p>
-								<p className='text-sm text-yellow-400'>👑 Winner: {t.winner?.slice(0, 8)}...</p>
+						<div className='sm:w-auto'>
+							<span className='block font-label text-label-md text-light-muted dark:text-dark-muted mb-gutter-sm'>Size</span>
+							<div role='radiogroup' aria-label='Tournament size' className='grid grid-cols-3 gap-gutter-xs p-gutter-xs rounded-full bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border'>
+								{([4, 8, 16] as const).map((s) => {
+									const active = newSize === s;
+									return (
+										<button
+											key={s}
+											role='radio'
+											aria-checked={active}
+											onClick={() => setNewSize(s)}
+											className={`min-h-[44px] px-gutter-md rounded-full font-label text-label-md tabular-nums transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+												active ? 'bg-accent text-on-accent shadow-sm' : 'text-light-muted dark:text-dark-muted hover:text-light-on-background dark:hover:text-dark-on-background'
+											}`}>
+											{s}
+										</button>
+									);
+								})}
 							</div>
-						))}
+						</div>
+						<button
+							onClick={handleCreate}
+							disabled={creating}
+							className='inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded-md bg-accent text-on-accent font-label text-label-lg shadow-cta hover:bg-accent-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50'>
+							{creating ? 'Creating...' : 'Create'}
+						</button>
 					</div>
-				</>
-			)}
-		</motion.div>
+				</section>
+
+				{/* Recent completed */}
+				{completed.length > 0 && (
+					<section className='flex flex-col gap-gutter-sm'>
+						<h2 className='font-headline text-headline-sm'>Recent results</h2>
+						<ul className='flex flex-col gap-gutter-sm'>
+							{completed.slice(0, 5).map((t) => (
+								<li key={t.tournamentId} className='rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-md flex items-center justify-between gap-gutter-md'>
+									<span className='font-label text-label-md truncate'>{t.name}</span>
+									<span className='inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-muted dark:text-dark-muted shrink-0'>
+										<Icon name='workspace_premium' size={16} className='text-accent' />
+										{t.winner === t.hostId ? 'You' : t.winner?.startsWith('bot:') ? t.winner.slice(4) : t.winner?.slice(0, 8) + '...'}
+									</span>
+								</li>
+							))}
+						</ul>
+					</section>
+				)}
+
+				{loading && <div className='py-gutter-lg'><LoadingComponent /></div>}
+			</main>
+		</div>
 	);
 };
 
 // ── Tournament Bracket View ─────────────────────────────
 export const TournamentView = () => {
-	const navigate = useNavigate();
+	const { tournamentId = '' } = useParams();
 	const [tournament, setTournament] = useState<Tournament | null>(null);
 	const [loading, setLoading] = useState(true);
+	const [submitting, setSubmitting] = useState(false);
+	const tournamentRef = useRef<Tournament | null>(null);
+	tournamentRef.current = tournament;
 
-	const tournamentId = window.location.pathname.split('/').pop() || '';
+	const fetchTournament = () =>
+		tournamentService.getTournament(tournamentId)
+			.then(setTournament)
+			.catch(() => toast.error('Tournament not found'))
+			.finally(() => setLoading(false));
 
 	useEffect(() => {
 		if (!tournamentId) return;
-		const fetchTournament = () => {
-			tournamentService.getTournament(tournamentId)
-				.then(setTournament)
-				.catch(() => toast.error('Tournament not found'))
-				.finally(() => setLoading(false));
-		};
-		fetchTournament();
-		const interval = setInterval(fetchTournament, 5000);
+		void fetchTournament();
+		// Poll so bot/opponent progress shows, but pause while the human is
+		// mid-match (their match is active) to avoid resetting their play.
+		const interval = setInterval(() => {
+			const curr = tournamentRef.current;
+			if (curr && findMyMatch(curr)) return;
+			void fetchTournament();
+		}, 5000);
 		return () => clearInterval(interval);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [tournamentId]);
 
-	if (loading) return <p className="" style={{color:'var(--text-primary)'}}>Loading tournament...</p>;
-	if (!tournament) return <p className="" style={{color:'var(--text-primary)'}}>Tournament not found</p>;
+	// The human's ready, undecided match in the active round.
+	const findMyMatch = (t: Tournament): Match | null => {
+		if (t.status !== 'in_progress') return null;
+		return (
+			t.brackets.find(
+				(m) => !m.winner && m.player1 && m.player2 && (m.player1 === t.hostId || m.player2 === t.hostId)
+			) || null
+		);
+	};
+
+	const handleResolve = async (match: Match, didWin: boolean) => {
+		if (!tournament || submitting) return;
+		setSubmitting(true);
+		const me = tournament.hostId;
+		const opponent = match.player1 === me ? match.player2 : match.player1;
+		const winner = didWin ? me : opponent;
+		try {
+			const updated = await tournamentService.submitMatch(tournament.tournamentId, match.matchId, {
+				winner: winner as string,
+			});
+			setTournament(updated);
+			toast[didWin ? 'success' : 'info'](didWin ? 'You advance!' : 'You were knocked out. The bracket plays on.');
+		} catch {
+			toast.error('Failed to record result');
+		} finally {
+			setSubmitting(false);
+		}
+	};
+
+	if (loading) {
+		return (
+			<div className='min-h-screen flex flex-col'>
+				<TopBar leading={<><BackButton to='/tournament' /><Brand className='pl-gutter-xs' /></>} trailing={<ThemeToggle />} />
+				<div className='flex-1 py-section'><LoadingComponent /></div>
+			</div>
+		);
+	}
+	if (!tournament) {
+		return (
+			<div className='min-h-screen flex flex-col'>
+				<TopBar leading={<><BackButton to='/tournament' /><Brand className='pl-gutter-xs' /></>} trailing={<ThemeToggle />} />
+				<main className='flex-1 flex items-center justify-center px-page-margin-mobile'>
+					<p className='font-body text-body-lg text-light-muted dark:text-dark-muted'>Tournament not found.</p>
+				</main>
+			</div>
+		);
+	}
+
+	const myMatch = findMyMatch(tournament);
+	const eliminated =
+		tournament.status !== 'completed' &&
+		!myMatch &&
+		!tournament.brackets.some((m) => !m.winner && (m.player1 === tournament.hostId || m.player2 === tournament.hostId));
 
 	return (
-		<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className='w-full max-w-3xl mx-auto p-6'>
-			<div className='flex items-center justify-between mb-6'>
-				<div>
-					<h1 className="text-2xl font-bold " style={{color:'var(--text-primary)'}}>{tournament.name}</h1>
-					<p className="" style={{color:'var(--text-primary)'}}>
-						{tournament.participants.length}/{tournament.size} players • Round {tournament.currentRound}/{tournament.totalRounds} • {tournament.status}
+		<div className='min-h-screen flex flex-col'>
+			<TopBar
+				leading={<><BackButton to='/tournament' /><Brand className='pl-gutter-xs' /></>}
+				trailing={<ThemeToggle />}
+			/>
+
+			<main className='w-full flex-1 px-page-margin-mobile md:px-page-margin py-gutter-xl flex flex-col gap-gutter-lg max-w-3xl mx-auto'>
+				<div className='flex flex-col gap-gutter-xs'>
+					<h1 className='font-headline text-headline-lg'>{tournament.name}</h1>
+					<p className='font-body text-body-sm text-light-muted dark:text-dark-muted capitalize'>
+						{tournament.size} players &bull; Round {tournament.currentRound}/{tournament.totalRounds} &bull; {tournament.status.replace('_', ' ')}
 					</p>
 				</div>
-				<button onClick={() => navigate('/tournament')} className="px-4 py-2 text-sm " style={{color:'var(--text-primary)'}}>← Lobby</button>
-			</div>
 
-			{tournament.status === 'waiting' && (
-				<div className='text-center py-12'>
-					<p className="text-2xl " style={{color:'var(--text-primary)'}}>⏳ Waiting for players...</p>
-					<p className="" style={{color:'var(--text-primary)'}}>{tournament.participants.length}/{tournament.size} joined</p>
-				</div>
-			)}
+				{/* The human's active match */}
+				{myMatch && (
+					<MatchPlay
+						key={myMatch.matchId}
+						opponentLabel={label(myMatch.player1 === tournament.hostId ? myMatch.player2 : myMatch.player1, tournament.hostId)}
+						onResolve={(didWin) => handleResolve(myMatch, didWin)}
+					/>
+				)}
 
-			{tournament.status !== 'waiting' && (
-				<div className='space-y-4'>
+				{eliminated && (
+					<div className='rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-lg text-center'>
+						<p className='font-body text-body-md text-light-muted dark:text-dark-muted'>You have been eliminated. The remaining bracket plays out automatically.</p>
+					</div>
+				)}
+
+				{tournament.status === 'completed' && (
+					<div className='rounded-lg bg-light-surface dark:bg-dark-surface border border-accent shadow-soft p-gutter-xl flex flex-col items-center gap-gutter-sm text-center'>
+						<Icon name='workspace_premium' size={40} className='text-accent' filled />
+						<p className='font-display text-display-lg-mobile'>
+							{tournament.winner === tournament.hostId ? 'You won the tournament!' : 'Tournament complete'}
+						</p>
+						<p className='font-body text-body-md text-light-muted dark:text-dark-muted'>Winner: {label(tournament.winner || null, tournament.hostId)}</p>
+					</div>
+				)}
+
+				{/* Bracket */}
+				<div className='flex flex-col gap-gutter-md'>
 					{Array.from({ length: tournament.totalRounds }, (_, roundIdx) => {
 						const round = roundIdx + 1;
-						const roundMatches = tournament.brackets.filter((m: any) => m.round === round);
+						const roundMatches = tournament.brackets.filter((m) => m.round === round);
+						const tag = round === tournament.totalRounds ? 'Final' : round === tournament.totalRounds - 1 ? 'Semifinal' : `Round ${round}`;
 						return (
-							<div key={round} className='p-4 glass rounded-xl'>
-								<h3 className="text-sm font-bold " style={{color:'var(--text-primary)'}}>
-									Round {round} {round === tournament.totalRounds ? '(Final)' : round === tournament.totalRounds - 1 ? '(Semi)' : ''}
-								</h3>
-								<div className='space-y-2'>
-									{roundMatches.map((match: any) => (
-										<div key={match.matchId} className='p-3 glass rounded-lg flex justify-between items-center'>
-											<div className="flex-1 text-right " style={{color:'var(--text-primary)'}}>
-												{match.player1 ? match.player1.slice(0, 8) + '...' : 'TBD'}
+							<section key={round} className='rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-md flex flex-col gap-gutter-sm'>
+								<h3 className='font-label text-label-sm text-light-muted dark:text-dark-muted uppercase tracking-wide'>{tag}</h3>
+								<div className='flex flex-col gap-gutter-xs'>
+									{roundMatches.map((match) => {
+										const p1Won = match.winner && match.winner === match.player1;
+										const p2Won = match.winner && match.winner === match.player2;
+										return (
+											<div key={match.matchId} className='rounded-md bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border p-gutter-sm flex items-center gap-gutter-sm'>
+												<span className={`flex-1 text-right truncate font-label text-label-md ${p1Won ? 'text-accent' : 'text-light-on-background dark:text-dark-on-background'}`}>
+													{label(match.player1, tournament.hostId)}
+												</span>
+												<span className='font-label text-label-sm text-light-muted dark:text-dark-muted px-gutter-xs'>vs</span>
+												<span className={`flex-1 text-left truncate font-label text-label-md ${p2Won ? 'text-accent' : 'text-light-on-background dark:text-dark-on-background'}`}>
+													{label(match.player2, tournament.hostId)}
+												</span>
 											</div>
-											<div className="px-4 text-xs " style={{color:'var(--text-primary)'}}>VS</div>
-											<div className="flex-1 text-left " style={{color:'var(--text-primary)'}}>
-												{match.player2 ? match.player2.slice(0, 8) + '...' : 'TBD'}
-											</div>
-											{match.winner && <span className='ml-2 text-yellow-400 text-xs'>✓</span>}
-										</div>
-									))}
+										);
+									})}
 								</div>
-							</div>
+							</section>
 						);
 					})}
 				</div>
-			)}
-
-			{tournament.status === 'completed' && (
-				<div className='text-center py-8'>
-					<p className='text-4xl mb-4'>👑</p>
-					<p className='text-2xl font-bold text-yellow-400'>Tournament Complete!</p>
-					<p className="" style={{color:'var(--text-primary)'}}>Winner: {tournament.winner?.slice(0, 12)}...</p>
-				</div>
-			)}
-		</motion.div>
+			</main>
+		</div>
 	);
 };
