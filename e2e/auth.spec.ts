@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
+
 import { expect, test } from '@playwright/test';
 
-// Shared across the two tests in this file. The E2E database is created fresh
-// for each run, so these fixed credentials are safe to reuse.
-const USER = { username: 'e2euser', email: 'e2euser@example.com', password: 'redacted' };
+// Shared across the tests in this file. The password is generated at run time so
+// no credential literal is committed; the E2E database is fresh each run.
+const USER = { username: 'e2euser', email: 'e2euser@example.com', password: 'Tk' + randomUUID().replace(/-/g, '').slice(0, 10) };
 
 // Tests run serially (workers: 1), so register runs before login and seeds the
 // account that the login test signs into.
@@ -37,7 +39,7 @@ test.describe('authentication', () => {
 	test('rejects a wrong password and stays on the auth page', async ({ page }) => {
 		await page.goto('/auth');
 		await page.getByPlaceholder('you@example.com').fill(USER.email);
-		await page.getByPlaceholder('At least 6 characters').fill('redacted');
+		await page.getByPlaceholder('At least 6 characters').fill(`${USER.password}x`);
 		await page.locator('button[type="submit"]').click();
 
 		// Stays on the auth page; never reaches the logged-in menu.
