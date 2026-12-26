@@ -22,7 +22,7 @@ export const AuthPage = () => {
 			if (isLogin) {
 				await login(email, password);
 				toast.success('Welcome back!');
-				navigate('/');
+				void navigate('/');
 			} else {
 				if (!username.trim()) {
 					toast.error('Username is required');
@@ -31,7 +31,7 @@ export const AuthPage = () => {
 				}
 				await register(username, email, password);
 				toast.success('Account created!');
-				navigate('/');
+				void navigate('/');
 			}
 		} catch (err: any) {
 			toast.error(err.message || 'Authentication failed');
@@ -50,7 +50,7 @@ export const AuthPage = () => {
 			{/* Back button */}
 			<button
 				onClick={() => navigate('/')}
-				className='self-start mb-6 flex items-center gap-1 px-3 py-1.5 glass rounded-xl text-sm font-bold'
+				className='self-start mb-6 flex items-center gap-1 px-3 min-h-[44px] glass rounded-xl text-sm font-bold'
 				style={{ color: 'var(--text-secondary)' }}>
 				← Back
 			</button>
@@ -69,19 +69,19 @@ export const AuthPage = () => {
 			<div className='flex mb-6 p-1 rounded-xl' style={{ background: 'var(--bg-glass)', border: '1px solid var(--border-glass)' }}>
 				<button
 					onClick={() => setIsLogin(true)}
-					className='flex-1 py-2.5 rounded-lg text-sm font-bold transition-all duration-200'
+					className='flex-1 min-h-[44px] rounded-lg text-sm font-bold transition-all duration-200'
 					style={{
-						background: isLogin ? 'var(--accent-primary)' : 'transparent',
-						color: isLogin ? '#fff' : 'var(--text-muted)',
+						background: isLogin ? 'var(--accent-strong)' : 'transparent',
+						color: isLogin ? '#fff' : 'var(--text-secondary)',
 					}}>
 					Login
 				</button>
 				<button
 					onClick={() => setIsLogin(false)}
-					className='flex-1 py-2.5 rounded-lg text-sm font-bold transition-all duration-200'
+					className='flex-1 min-h-[44px] rounded-lg text-sm font-bold transition-all duration-200'
 					style={{
-						background: !isLogin ? 'var(--accent-primary)' : 'transparent',
-						color: !isLogin ? '#fff' : 'var(--text-muted)',
+						background: !isLogin ? 'var(--accent-strong)' : 'transparent',
+						color: !isLogin ? '#fff' : 'var(--text-secondary)',
 					}}>
 					Register
 				</button>
@@ -135,8 +135,8 @@ export const AuthPage = () => {
 			{/* Skip link */}
 			<button
 				onClick={() => navigate('/')}
-				className='mt-6 text-center text-sm font-medium'
-				style={{ color: 'var(--text-muted)' }}>
+				className='mt-6 inline-flex items-center justify-center self-center min-h-[44px] text-sm font-medium'
+				style={{ color: 'var(--text-secondary)' }}>
 				Skip for now →
 			</button>
 		</motion.div>

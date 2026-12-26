@@ -7,40 +7,23 @@ import { toast } from 'react-toastify';
 import rock from '../../assets/images/icon-rock.svg';
 import paper from '../../assets/images/icon-paper.svg';
 import scissors from '../../assets/images/icon-scissors.svg';
+import { SOCKET_URL } from '../../service/apiClient';
+import { statsService } from '../../service/stats.service';
+import { GameResult, MultiplayerRoom as Room, MultiplayerRoundResult as RoundResult, rockPaperScissors } from '../../types';
 
 type RoomState = 'lobby' | 'waiting' | 'playing' | 'finished';
 type MatchMode = 'bestOf3' | 'bestOf5';
-
-interface Room {
-	roomId: string;
-	hostId: string;
-	guestId: string | null;
-	hostName: string;
-	guestName: string | null;
-	matchMode: MatchMode;
-	hostWins: number;
-	guestWins: number;
-	neededWins: number;
-	currentRound: number;
-	status: string;
-}
-
-interface RoundResult {
-	round: number;
-	hostMove: string;
-	guestMove: string;
-	winner: 'player1' | 'player2' | 'tie';
-	hostWins: number;
-	guestWins: number;
-}
-
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001';
 
 // ── Lobby ───────────────────────────────────────────────
 export const MultiplayerLobby = () => {
 	const navigate = useNavigate();
 
 	const socketRef = useRef<Socket | null>(null);
+	// Credentials for reconnecting to the current room after a dropped socket.
+	const playerTokenRef = useRef<string | null>(null);
+	const roomIdRef = useRef<string | null>(null);
+	// Current player's role, kept in a ref so socket handlers read fresh values.
+	const roleRef = useRef<'host' | 'guest' | null>(null);
 
 	const [roomState, setRoomState] = useState<RoomState>('lobby');
 	const [playerName, setPlayerName] = useState('');
@@ -57,18 +40,40 @@ export const MultiplayerLobby = () => {
 		const socket = io(SOCKET_URL);
 		socketRef.current = socket;
 
-		socket.on('room_created', ({ roomId: id, room: r }) => {
+		// After an unexpected drop, Socket.IO reconnects with a new id; rejoin the
+		// room using the stored token so the match can continue.
+		socket.on('connect', () => {
+			if (playerTokenRef.current && roomIdRef.current) {
+				socket.emit('rejoin_room', { roomId: roomIdRef.current, playerToken: playerTokenRef.current });
+			}
+		});
+
+		socket.on('room_created', ({ roomId: id, room: r, playerToken }) => {
 			setRoom(r);
 			setRoomState('waiting');
 			setIsHost(true);
 			setRoomId(id);
+			playerTokenRef.current = playerToken;
+			roomIdRef.current = id;
+			roleRef.current = 'host';
 			toast.info(`Room ${id} created! Share the code with a friend.`);
 		});
 
-		socket.on('room_joined', ({ room: r }) => {
+		socket.on('room_joined', ({ roomId: id, room: r, playerToken }) => {
 			setRoom(r);
 			setRoomState('playing');
 			setIsHost(false);
+			playerTokenRef.current = playerToken;
+			roomIdRef.current = id ?? r?.roomId ?? roomIdRef.current;
+			roleRef.current = 'guest';
+		});
+
+		socket.on('rejoined', ({ room: r, role }) => {
+			setRoom(r);
+			setIsHost(role === 'host');
+			roleRef.current = role;
+			setRoomState(r.status === 'finished' ? 'finished' : r.status === 'waiting' ? 'waiting' : 'playing');
+			toast.success('Reconnected to your match');
 		});
 
 		socket.on('game_start', ({ room: r }) => {
@@ -81,6 +86,16 @@ export const MultiplayerLobby = () => {
 		socket.on('round_result', (result: RoundResult) => {
 			setLastResult(result);
 			setMyMove(null);
+			// Record this player's round into their stats (also drives achievements).
+			const role = roleRef.current;
+			if (role) {
+				const myMove = (role === 'host' ? result.hostMove : result.guestMove) as rockPaperScissors;
+				let outcome: GameResult;
+				if (result.winner === 'tie') outcome = 'tie';
+				else outcome = (result.winner === 'player1') === (role === 'host') ? 'win' : 'loss';
+				const points = outcome === 'win' ? 2 : outcome === 'loss' ? -2 : 0;
+				statsService.updateStats(outcome, myMove, points).catch(() => {});
+			}
 		});
 
 		socket.on('game_over', ({ winnerName: name }) => {
@@ -88,10 +103,21 @@ export const MultiplayerLobby = () => {
 			setRoomState('finished');
 		});
 
+		socket.on('opponent_disconnected', ({ leaverName }) => {
+			toast.warning(`${leaverName || 'Opponent'} disconnected — waiting for them to reconnect...`);
+		});
+
+		socket.on('opponent_reconnected', () => {
+			toast.success('Opponent reconnected');
+		});
+
 		socket.on('opponent_left', ({ leaverName }) => {
-			toast.warning(`${leaverName} left the game`);
+			toast.warning(`${leaverName || 'Opponent'} left the game`);
 			setRoomState('lobby');
 			setRoom(null);
+			playerTokenRef.current = null;
+			roomIdRef.current = null;
+			roleRef.current = null;
 		});
 
 		socket.on('error', ({ message }) => {
@@ -126,6 +152,9 @@ export const MultiplayerLobby = () => {
 		socketRef.current?.emit('leave_room');
 		setRoomState('lobby');
 		setRoom(null);
+		playerTokenRef.current = null;
+		roomIdRef.current = null;
+		roleRef.current = null;
 	};
 
 	// ── Lobby UI ──
@@ -179,7 +208,7 @@ export const MultiplayerLobby = () => {
 					</button>
 				</div>
 
-				<button onClick={() => navigate('/')} className="" style={{ color: 'var(--text-primary)' }}>← Back to Main Menu</button>
+				<button onClick={() => navigate('/')} className="inline-flex items-center self-start min-h-[44px] px-2" style={{ color: 'var(--text-secondary)' }}>← Back to Main Menu</button>
 			</motion.div>
 		);
 	}
@@ -260,15 +289,15 @@ export const MultiplayerLobby = () => {
 				{roomState === 'playing' && !myMove && (
 					<div className='flex gap-6'>
 						<motion.button whileTap={{ scale: 0.85 }} onClick={() => makeMove('Rock')}
-							className='border-red-600 border-[16px] rounded-[50%] p-5 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-red-400 cursor-pointer'>
+							className='border-accent-rock border-[16px] rounded-[50%] p-5 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-accent-rock/50 cursor-pointer'>
 							<img src={rock} alt='rock' className='w-10 pointer-events-none' />
 						</motion.button>
 						<motion.button whileTap={{ scale: 0.85 }} onClick={() => makeMove('Paper')}
-							className='border-blue-600 border-[16px] rounded-[50%] p-5 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-blue-400 cursor-pointer'>
+							className='border-accent-paper border-[16px] rounded-[50%] p-5 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-accent-paper/50 cursor-pointer'>
 							<img src={paper} alt='paper' className='w-10 pointer-events-none' />
 						</motion.button>
 						<motion.button whileTap={{ scale: 0.85 }} onClick={() => makeMove('Scissors')}
-							className='border-yellow-600 border-[16px] rounded-[50%] p-5 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400 cursor-pointer'>
+							className='border-accent-scissors border-[16px] rounded-[50%] p-5 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-accent-scissors/50 cursor-pointer'>
 							<img src={scissors} alt='scissors' className='w-10 pointer-events-none' />
 						</motion.button>
 					</div>

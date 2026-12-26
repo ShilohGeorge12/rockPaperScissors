@@ -8,7 +8,6 @@ export const ThemeApplier = () => {
 		const root = document.documentElement;
 		root.removeAttribute('data-theme');
 		if (theme === 'light') root.setAttribute('data-theme', 'light');
-		else if (theme === 'retro') root.setAttribute('data-theme', 'retro');
 	}, [theme]);
 
 	return null;

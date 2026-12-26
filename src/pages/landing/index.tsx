@@ -21,7 +21,7 @@ export const LandingPage = () => {
 		<motion.main
 			initial={{ opacity: 0 }}
 			animate={{ opacity: 1 }}
-			className='relative flex flex-col items-center min-h-screen bg-theme-dark px-4 py-8 overflow-hidden'>
+			className='relative flex flex-col items-center min-h-screen bg-app px-4 py-8 overflow-hidden'>
 			{/* Decorative orbs */}
 			<div className='orb orb-1' />
 			<div className='orb orb-2' />
@@ -55,7 +55,7 @@ export const LandingPage = () => {
 								<button
 									key={d}
 									onClick={() => dispatch({ type: 'set_difficulty', payload: d })}
-									className='px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all duration-200'
+									className='inline-flex items-center justify-center px-4 min-h-[44px] rounded-full text-xs font-bold uppercase tracking-wider transition-all duration-200'
 									style={{
 										background: isActive ? opts[d].color : 'var(--bg-glass)',
 										color: isActive ? '#000' : 'var(--text-muted)',

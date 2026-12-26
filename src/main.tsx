@@ -1,7 +1,7 @@
 import './index.css';
 import 'react-toastify/ReactToastify.min.css';
 
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 
@@ -14,14 +14,17 @@ import { ContextProvider } from './context/index.tsx';
 ReactDOM.createRoot(document.getElementById('root')!).render(
 	<React.StrictMode>
 		<ErrorBoundary>
-			<AnimatePresence mode="wait">
-				<ContextProvider>
-					<AuthProvider>
-						<ThemeApplier />
-						<App />
-					</AuthProvider>
-				</ContextProvider>
-			</AnimatePresence>
+			{/* reducedMotion="user" makes framer-motion honor the OS setting. */}
+			<MotionConfig reducedMotion="user">
+				<AnimatePresence mode="wait">
+					<ContextProvider>
+						<AuthProvider>
+							<ThemeApplier />
+							<App />
+						</AuthProvider>
+					</ContextProvider>
+				</AnimatePresence>
+			</MotionConfig>
 		</ErrorBoundary>
 	</React.StrictMode>
 );

@@ -78,9 +78,9 @@ export default {
 
       // ── Box Shadows ───────────────────────────────────
       boxShadow: {
-        'glow-sm': '0 0 10px rgba(139, 92, 246, 0.3)',
-        'glow': '0 0 20px rgba(139, 92, 246, 0.4)',
-        'glow-lg': '0 0 40px rgba(139, 92, 246, 0.5)',
+        'glow-sm': '0 0 10px rgba(59, 130, 246, 0.3)',
+        'glow': '0 0 20px rgba(59, 130, 246, 0.4)',
+        'glow-lg': '0 0 40px rgba(59, 130, 246, 0.5)',
         'glow-rock': '0 0 20px rgba(255, 71, 87, 0.5)',
         'glow-paper': '0 0 20px rgba(55, 66, 250, 0.5)',
         'glow-scissors': '0 0 20px rgba(255, 165, 2, 0.5)',

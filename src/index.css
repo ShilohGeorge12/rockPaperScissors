@@ -13,59 +13,48 @@
 
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
 
-/* CSS Custom Properties */
+/* CSS Custom Properties — Blue glassmorphic palette */
 :root {
-  --bg-primary: #0f0d20;
-  --bg-secondary: #1a1533;
-  --bg-tertiary: #2a2348;
-  --bg-surface: rgba(255, 255, 255, 0.05);
-  --bg-glass: rgba(255, 255, 255, 0.08);
-  --border-glass: rgba(255, 255, 255, 0.12);
-  --text-primary: #ffffff;
-  --text-secondary: rgba(255, 255, 255, 0.7);
-  --text-muted: rgba(255, 255, 255, 0.4);
-  --accent-primary: #8b5cf6;
-  --accent-secondary: #6366f1;
-  --gradient-start: #0f0d20;
-  --gradient-mid: #1a1533;
-  --gradient-end: #2a1548;
-  --glow-color: rgba(139, 92, 246, 0.4);
+  /* Dark (default): midnight navy with azure accents */
+  --bg-primary: #070e1f;
+  --bg-secondary: #0d1830;
+  --bg-tertiary: #152647;
+  --bg-surface: rgba(96, 165, 250, 0.06);
+  --bg-glass: rgba(96, 165, 250, 0.08);
+  --border-glass: rgba(147, 197, 253, 0.16);
+  --text-primary: #eaf2ff;
+  --text-secondary: rgba(234, 242, 255, 0.72);
+  --text-muted: rgba(234, 242, 255, 0.45);
+  --accent-primary: #3b82f6;
+  --accent-secondary: #38bdf8;
+  /* Darker blue for filled surfaces behind white text (meets 4.5:1). */
+  --accent-strong: #1d4ed8;
+  --danger: #dc2626;
+  --gradient-start: #070e1f;
+  --gradient-mid: #0d1830;
+  --gradient-end: #0b1a3a;
+  --glow-color: rgba(59, 130, 246, 0.45);
 }
 
 [data-theme="light"] {
-  --bg-primary: #f0f0f5;
+  /* Light: ice-blue with frosted white glass */
+  --bg-primary: #eef4ff;
   --bg-secondary: #ffffff;
-  --bg-tertiary: #e8e8f0;
-  --bg-surface: rgba(0, 0, 0, 0.03);
-  --bg-glass: rgba(255, 255, 255, 0.7);
-  --border-glass: rgba(0, 0, 0, 0.1);
-  --text-primary: #1a1533;
-  --text-secondary: rgba(26, 21, 51, 0.7);
-  --text-muted: rgba(26, 21, 51, 0.4);
-  --accent-primary: #6366f1;
-  --accent-secondary: #8b5cf6;
-  --gradient-start: #e0e7ff;
-  --gradient-mid: #c7d2fe;
-  --gradient-end: #ddd6fe;
-  --glow-color: rgba(99, 102, 241, 0.3);
-}
-
-[data-theme="retro"] {
-  --bg-primary: #0a0a0a;
-  --bg-secondary: #111111;
-  --bg-tertiary: #1a1a1a;
-  --bg-surface: rgba(57, 255, 20, 0.05);
-  --bg-glass: rgba(57, 255, 20, 0.08);
-  --border-glass: rgba(57, 255, 20, 0.2);
-  --text-primary: #39ff14;
-  --text-secondary: rgba(57, 255, 20, 0.7);
-  --text-muted: rgba(57, 255, 20, 0.4);
-  --accent-primary: #39ff14;
-  --accent-secondary: #00ff88;
-  --gradient-start: #0a0a0a;
-  --gradient-mid: #0d1a0a;
-  --gradient-end: #0a0a0a;
-  --glow-color: rgba(57, 255, 20, 0.4);
+  --bg-tertiary: #dbe8ff;
+  --bg-surface: rgba(13, 42, 92, 0.04);
+  --bg-glass: rgba(255, 255, 255, 0.62);
+  --border-glass: rgba(37, 99, 235, 0.18);
+  --text-primary: #0c1f3f;
+  --text-secondary: rgba(12, 31, 63, 0.72);
+  --text-muted: rgba(12, 31, 63, 0.48);
+  --accent-primary: #2563eb;
+  --accent-secondary: #0ea5e9;
+  --accent-strong: #1d4ed8;
+  --danger: #dc2626;
+  --gradient-start: #e4efff;
+  --gradient-mid: #eef4ff;
+  --gradient-end: #dceaff;
+  --glow-color: rgba(37, 99, 235, 0.28);
 }
 
 * { -webkit-tap-highlight-color: transparent; }
@@ -97,16 +86,17 @@ body {
     border: 1px solid var(--border-glass);
   }
   .glass-strong {
-    background: rgba(255, 255, 255, 0.12);
-    backdrop-filter: blur(24px) saturate(200%);
-    -webkit-backdrop-filter: blur(24px) saturate(200%);
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: var(--bg-glass);
+    backdrop-filter: blur(26px) saturate(200%);
+    -webkit-backdrop-filter: blur(26px) saturate(200%);
+    border: 1px solid var(--border-glass);
+    box-shadow: 0 8px 40px -12px rgba(8, 22, 54, 0.55);
   }
   .glass-dark {
-    background: rgba(0, 0, 0, 0.4);
+    background: rgba(7, 14, 31, 0.55);
     backdrop-filter: blur(16px) saturate(180%);
     -webkit-backdrop-filter: blur(16px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border-glass);
   }
   .bg-theme-gradient {
     background: linear-gradient(135deg, var(--gradient-start), var(--gradient-mid), var(--gradient-end));
@@ -138,25 +128,29 @@ body {
   .touch-scale:active { transform: scale(0.95); }
 }
 
-.bg-theme-dark {
+/* Theme-reactive app background: reads the palette tokens so it follows the
+   active (dark / light) theme instead of being locked to one. */
+.bg-app {
   background:
-    radial-gradient(ellipse at 20% 0%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 100%, rgba(99, 102, 241, 0.1) 0%, transparent 50%),
-    linear-gradient(180deg, #0f0d20, #1a1533, #0f0d20);
-}
-.bg-theme-light {
-  background:
-    radial-gradient(ellipse at 20% 0%, rgba(99, 102, 241, 0.1) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 100%, rgba(139, 92, 246, 0.08) 0%, transparent 50%),
-    linear-gradient(180deg, #e0e7ff, #f0f0f5, #e0e7ff);
-}
-.bg-theme-retro {
-  background:
-    radial-gradient(ellipse at 20% 0%, rgba(57, 255, 20, 0.08) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 100%, rgba(0, 255, 136, 0.05) 0%, transparent 50%),
-    linear-gradient(180deg, #0a0a0a, #0d1a0a, #0a0a0a);
+    radial-gradient(ellipse at 20% 0%, var(--glow-color) 0%, transparent 55%),
+    radial-gradient(ellipse at 80% 100%, var(--glow-color) 0%, transparent 55%),
+    linear-gradient(180deg, var(--gradient-start), var(--gradient-mid), var(--gradient-end));
+  background-attachment: fixed;
 }
 
-.orb { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.15; pointer-events: none; }
+.orb { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.18; pointer-events: none; }
 .orb-1 { width: 300px; height: 300px; background: var(--accent-primary); top: -100px; right: -100px; animation: float 8s ease-in-out infinite; }
 .orb-2 { width: 200px; height: 200px; background: var(--accent-secondary); bottom: -50px; left: -50px; animation: float 10s ease-in-out infinite reverse; }
+
+/* Respect users who prefer reduced motion: neutralise CSS animations/transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .orb { animation: none !important; }
+}

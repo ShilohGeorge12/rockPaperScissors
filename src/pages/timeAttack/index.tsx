@@ -54,6 +54,8 @@ export const TimeAttackPage = () => {
 			});
 		}, 1000);
 		return () => clearInterval(timerRef.current);
+		// endGame is intentionally excluded; the timer is keyed on gameState only.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [gameState]);
 
 	const endGame = useCallback(() => {
@@ -167,7 +169,8 @@ export const TimeAttackPage = () => {
 
 				<button
 					onClick={() => navigate('/')}
-					className='px-4 py-2 text-sm /60 hover: transition'>
+					className='inline-flex items-center justify-center px-4 min-h-[44px] text-sm transition'
+					style={{ color: 'var(--text-secondary)' }}>
 					← Back to Main Menu
 				</button>
 			</motion.div>
@@ -254,7 +257,7 @@ export const TimeAttackPage = () => {
 					className='flex flex-col items-center gap-2'>
 					<p className=' text-sm'>CPU played:</p>
 					<div className={`border-[16px] rounded-[50%] p-4 bg-white/80 ${
-						showCpuMove === 'Rock' ? 'border-red-600' : showCpuMove === 'Paper' ? 'border-blue-600' : 'border-yellow-600'
+						showCpuMove === 'Rock' ? 'border-accent-rock' : showCpuMove === 'Paper' ? 'border-accent-paper' : 'border-accent-scissors'
 					}`}>
 						<img src={showCpuMove === 'Rock' ? rock : showCpuMove === 'Paper' ? paper : scissors} className='w-10 pointer-events-none' alt={showCpuMove} />
 					</div>
@@ -269,7 +272,7 @@ export const TimeAttackPage = () => {
 				<motion.button
 					whileTap={{ scale: 0.85 }}
 					onClick={() => handleMove('Rock')}
-					className={`border-red-600 border-[20px] rounded-[50%] p-6 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-red-400 cursor-pointer`}
+					className={`border-accent-rock border-[20px] rounded-[50%] p-6 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-accent-rock/50 cursor-pointer`}
 					aria-label='Rock'>
 					<img src={rock} alt='rock' className='w-12 pointer-events-none' />
 				</motion.button>
@@ -277,7 +280,7 @@ export const TimeAttackPage = () => {
 				<motion.button
 					whileTap={{ scale: 0.85 }}
 					onClick={() => handleMove('Paper')}
-					className={`border-blue-600 border-[20px] rounded-[50%] p-6 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-blue-400 cursor-pointer`}
+					className={`border-accent-paper border-[20px] rounded-[50%] p-6 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-accent-paper/50 cursor-pointer`}
 					aria-label='Paper'>
 					<img src={paper} alt='paper' className='w-12 pointer-events-none' />
 				</motion.button>
@@ -285,7 +288,7 @@ export const TimeAttackPage = () => {
 				<motion.button
 					whileTap={{ scale: 0.85 }}
 					onClick={() => handleMove('Scissors')}
-					className={`border-yellow-600 border-[20px] rounded-[50%] p-6 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400 cursor-pointer`}
+					className={`border-accent-scissors border-[20px] rounded-[50%] p-6 bg-white/80 hover:shadow-2xl transition-all focus:outline-none focus:ring-4 focus:ring-accent-scissors/50 cursor-pointer`}
 					aria-label='Scissors'>
 					<img src={scissors} alt='scissors' className='w-12 pointer-events-none' />
 				</motion.button>

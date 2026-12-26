@@ -19,9 +19,9 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const getVariantStyle = (): React.CSSProperties => {
       switch (variant) {
         case "default":
-          return { background: "var(--accent-primary)", color: "#fff" };
+          return { background: "var(--accent-strong)", color: "#fff" };
         case "destructive":
-          return { background: "#ef4444", color: "#fff" };
+          return { background: "var(--danger)", color: "#fff" };
         case "outline":
           return { background: "transparent", border: "1px solid var(--border-glass)", color: "var(--text-primary)" };
         case "ghost":
