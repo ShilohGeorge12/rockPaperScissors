@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 // scroll sideways (wide content scrolls inside its own container instead).
 const phone = { width: 375, height: 812 };
 
-const routes = ['/', '/game', '/time-attack', '/multiplayer', '/tournament', '/achievements', '/auth'];
+const routes = ['/', '/menu', '/game', '/game/results', '/time-attack', '/multiplayer', '/tournament', '/achievements', '/auth'];
 
 test.use({ viewport: phone });
 

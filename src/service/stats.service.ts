@@ -17,6 +17,13 @@ class StatsService {
 		return apiRequest<GameStatsData>('/stats/reset', { method: 'POST' });
 	}
 
+	async setDisplayName(displayName: string) {
+		return apiRequest<GameStatsData>('/stats/display-name', {
+			method: 'PATCH',
+			body: JSON.stringify({ displayName }),
+		});
+	}
+
 	async getLeaderboard(limit = 10) {
 		return apiRequest<LeaderboardEntry[]>(`/stats/leaderboard?limit=${limit}`);
 	}

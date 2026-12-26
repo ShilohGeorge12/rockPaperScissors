@@ -54,7 +54,8 @@ const initState: State = {
 	viewRules: false,
 	matchType: 'single',
 	difficulty: 'medium',
-	theme: 'dark',
+	// Follow the no-flash init (stored choice, else system, default light).
+	theme: typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light',
 	soundEnabled: true,
 	playerWins: 0,
 	cpuWins: 0,

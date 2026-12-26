@@ -1,4 +1,4 @@
-import { ChildProcess, spawn } from 'node:child_process';
+import { ChildProcess, spawn, spawnSync } from 'node:child_process';
 import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -104,14 +104,33 @@ export default async function globalSetup() {
 		},
 	});
 
-	const frontend = spawn('npm', ['run', 'dev', '--', '--port', String(FRONTEND_PORT), '--strictPort'], {
+	// Serve the frontend from a production build via `vite preview` rather than
+	// the dev server. Under the dev server, Vite does on-the-fly esbuild
+	// dependency pre-bundling on first load; while Playwright's browser workers
+	// saturate the CPU that optimization crawls and Vite holds module requests,
+	// serving a blank app for the whole run (every content assertion then fails
+	// even though the app is healthy). A prebuilt bundle is static, so there is
+	// no optimization step and the first navigation renders immediately.
+	// VITE_API_URL / socket URL are inlined at build time, so pass them here.
+	const frontendApiEnv = {
+		...commonEnv,
+		VITE_API_URL: `http://localhost:${BACKEND_PORT}/api`,
+	};
+	const build = spawnSync('npm', ['run', 'build'], {
 		cwd: FRONTEND_DIR,
 		shell: true,
 		stdio: 'inherit',
-		env: {
-			...commonEnv,
-			VITE_API_URL: `http://localhost:${BACKEND_PORT}/api`,
-		},
+		env: frontendApiEnv,
+	});
+	if (build.status !== 0) {
+		throw new Error(`Frontend build failed (exit ${build.status}); cannot run E2E.`);
+	}
+
+	const frontend = spawn('npm', ['run', 'preview', '--', '--port', String(FRONTEND_PORT), '--strictPort'], {
+		cwd: FRONTEND_DIR,
+		shell: true,
+		stdio: 'inherit',
+		env: frontendApiEnv,
 	});
 
 	await waitForServer(`http://localhost:${BACKEND_PORT}/api/health`, 'backend');

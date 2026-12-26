@@ -172,6 +172,7 @@ export interface AchievementItem {
 
 export interface GameStatsData {
 	sessionId: string;
+	displayName?: string;
 	totalGames: number;
 	totalWins: number;
 	totalLosses: number;
@@ -194,6 +195,8 @@ export interface LeaderboardEntry {
 	totalPoints: number;
 	totalGames: number;
 	longestWinStreak: number;
+	displayName?: string | null;
+	avatar?: string;
 }
 
 export interface TimeAttackEntry {

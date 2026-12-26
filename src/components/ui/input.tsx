@@ -2,42 +2,39 @@ import * as React from 'react';
 import { cn } from '../../lib/utils';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
-  label?: string;
+	label?: string;
 }
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, label, ...props }, ref) => {
-    return (
-      <div className="w-full">
-        {label && (
-          <label
-            className="block text-sm font-medium mb-1.5"
-            style={{ color: "var(--text-secondary)" }}>
-            {label}
-          </label>
-        )}
-        <input
-          type={type}
-          className={cn(
-            // 16px text (text-base) prevents iOS Safari from zooming on focus.
-            "flex h-11 w-full rounded-xl px-4 py-2 text-base font-medium",
-            "transition-all duration-200",
-            "placeholder:text-[var(--text-muted)]",
-            "focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/50 focus:border-[var(--accent-primary)]",
-            "disabled:cursor-not-allowed disabled:opacity-50",
-            className
-          )}
-          style={{
-            background: "var(--bg-glass)",
-            color: "var(--text-primary)",
-            border: "1px solid var(--border-glass)",
-          }}
-          ref={ref}
-          {...props}
-        />
-      </div>
-    );
-  }
+	({ className, type, label, id, ...props }, ref) => {
+		const inputId = id || props.name;
+		return (
+			<div className='w-full'>
+				{label && (
+					<label htmlFor={inputId} className='block font-label text-label-md text-light-muted dark:text-dark-muted mb-gutter-sm'>
+						{label}
+					</label>
+				)}
+				<input
+					id={inputId}
+					type={type}
+					ref={ref}
+					className={cn(
+						// 16px text avoids iOS zoom on focus.
+						'flex h-[44px] w-full rounded-md px-gutter-md text-body-md',
+						'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface',
+						'border border-light-border dark:border-dark-border',
+						'placeholder:text-light-muted dark:placeholder:text-dark-muted',
+						'transition-colors duration-state-change ease-state-change',
+						'focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-accent focus:border-accent',
+						'disabled:cursor-not-allowed disabled:opacity-50',
+						className
+					)}
+					{...props}
+				/>
+			</div>
+		);
+	}
 );
 Input.displayName = 'Input';
 
